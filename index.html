@@ -2977,20 +2977,21 @@ html[data-layout="desktop"] #view-keluar #pg-split-rows .split-row > .split-sub-
     <div class="section-title"><span data-icon="dollar"></span>Pendapatan Investasi</div>
     <div class="card dv-sum" id="dv-sum"></div>
     <div class="card" id="dr-card">
-      <h3><span class="dot"></span>Pengingat Dividen</h3>
-      <div class="meta" style="margin-bottom:10px;">Catat tanggal dividen saham yang akan datang. Pengingatnya muncul di Beranda 7 hari sebelumnya.</div>
+      <h3><span class="dot"></span>Pengingat Pendapatan Pasif</h3>
+      <div class="meta" style="margin-bottom:10px;">Catat jadwal dividen, bunga, kupon, atau hasil investasi lain. Pengingatnya muncul di Beranda 7 hari sebelumnya.</div>
       <div id="dr-list"></div>
       <div class="dr-form">
         <div class="dr-ttl" id="dr-form-title">Tambah Pengingat</div>
-        <div class="field"><label>Kode Saham</label><input type="text" id="dr-kode" list="dr-kode-list" maxlength="12" placeholder="cth: BBCA" autocapitalize="characters"><datalist id="dr-kode-list"></datalist></div>
+        <div class="field"><label>Instrumen</label><div id="dr-ins-chips"></div><input type="hidden" id="dr-ins" value="Saham"></div>
+        <div class="field"><label id="dr-kode-lbl">Kode Saham</label><input type="text" id="dr-kode" list="dr-kode-list" maxlength="60" placeholder="cth: BBCA" autocapitalize="characters"><datalist id="dr-kode-list"></datalist></div>
         <div class="field"><label>Jenis Tanggal</label><select id="dr-jenis">
           <option value="cum">Cum date (batas akhir beli)</option>
           <option value="ex">Ex date</option>
           <option value="rec">Recording date</option>
           <option value="bayar" selected>Tanggal pembayaran</option></select></div>
         <div class="field"><label>Tanggal</label><input type="date" id="dr-tanggal"></div>
-        <div class="field"><label>Dividen per Lembar (Rp, opsional)</label><input type="text" id="dr-dps" inputmode="decimal" placeholder="cth: 233,5"></div>
-        <div class="field"><label>Keterangan (opsional)</label><input type="text" id="dr-ket" maxlength="100" placeholder="cth: dividen final tahun buku 2025"></div>
+        <div class="field"><label id="dr-dps-lbl">Dividen per Lembar (Rp, opsional)</label><input type="text" id="dr-dps" inputmode="decimal" placeholder="cth: 233,5"></div>
+        <div class="field"><label>Keterangan (opsional)</label><input type="text" id="dr-ket" maxlength="100" placeholder="cth: pembayaran bulanan"></div>
         <button class="btn" id="dr-save">Simpan Pengingat</button>
         <button class="btn ghost" id="dr-cancel" style="display:none;">Batal Edit</button>
       </div>
@@ -3027,7 +3028,7 @@ html[data-layout="desktop"] #view-keluar #pg-split-rows .split-row > .split-sub-
         <div class="meta" style="margin-top:4px;">Cocokkan dengan mutasi rekening/RDN kalau ada selisih pembulatan.</div></div>
       <div class="field"><label>Rekening Penerima</label><select id="dv-metode"></select></div>
       <div class="field"><label>Platform/Sekuritas (opsional)</label><select id="dv-platform"></select></div>
-      <div class="field"><label>Keterangan (opsional)</label><input type="text" id="dv-ket" maxlength="100" placeholder="cth: dividen final tahun buku 2025"></div>
+      <div class="field"><label>Keterangan (opsional)</label><input type="text" id="dv-ket" maxlength="100" placeholder="cth: pembayaran bulanan"></div>
       <button class="btn" id="dv-save">Simpan Dividen</button>
       <button class="btn dv-cancel" id="dv-cancel" style="display:none;">Batal Edit</button>
     </div>
@@ -3040,6 +3041,7 @@ html[data-layout="desktop"] #view-keluar #pg-split-rows .split-row > .split-sub-
   <!-- ============ TAGIHAN ============ -->
   <div class="view" id="view-tagihan"><main>
     <div class="section-title"><span data-icon="receipt"></span>Tagihan Bulanan</div>
+    <button type="button" id="pjk-open" onclick="pajakBuka()"><span><b>Halaman Pajak</b><small>Rekap, jatuh tempo, dan pajak dividen</small></span><i>&rsaquo;</i></button>
     <div class="card">
       <div class="field"><label>Tanggal</label><input type="date" id="tg-tanggal"></div>
       <div class="field"><label style="display:flex; align-items:center; justify-content:space-between;"><span>Jenis Tagihan</span><span data-goto="kelola-kategori" data-kk="jenisTagihan" style="font-size:11.5px; font-weight:700; color:var(--primary); cursor:pointer;">Kelola Kategori</span></label><select id="tg-jenis"></select></div>
@@ -4029,6 +4031,7 @@ html[data-layout="desktop"] #view-keluar #pg-split-rows .split-row > .split-sub-
     <div class="card" id="tempo-card"><h3><span class="dot"></span>Pengingat Jatuh Tempo Hutang &amp; Piutang</h3>
       <div class="hint" style="margin-bottom:10px;">Notifikasi HP dikirim sebelum hutang atau piutang jatuh tempo. Memakai server push yang sama dengan pengingat infaq di atas, jadi tekan <b>Aktifkan push</b> di kartu itu dulu.</div>
       <label style="display:flex; gap:8px; align-items:center; margin-bottom:10px; font-size:14px;"><input type="checkbox" id="tp-aktif"> <span>Aktifkan pengingat jatuh tempo</span></label>
+      <label style="display:flex; gap:8px; align-items:center; margin-bottom:10px; font-size:14px;"><input type="checkbox" id="tp-pasif" checked> <span>Sertakan pendapatan pasif (dividen, bunga, kupon, jatuh tempo)</span></label>
       <div class="field"><label>Ingatkan</label><select id="tp-paket"><option value="0">Hari H saja</option><option value="1">H-1 dan hari H</option><option value="3">H-3, H-1, dan hari H</option><option value="7">H-7, H-3, H-1, dan hari H</option></select></div>
       <div class="field"><label>Jam</label><input type="time" id="tp-jam" value="08:00"></div>
       <div class="hint" id="tp-hint" style="margin-bottom:10px;"></div>
@@ -6587,7 +6590,8 @@ function loadDataFromCloud(){
           var loc = (mir && mir.dirty) ? parseLocal(mir) : null;
           if(loc){
             /* ada perubahan yang dibuat saat offline & belum terkirim */
-            var ours = (mir.base && mir.base===sd.updatedAt) || (mir.sent && mir.sent===sd.updatedAt);
+            var ours = (mir.base && mir.base===sd.updatedAt) || (mir.sent && mir.sent===sd.updatedAt) || (mir.mine||[]).indexOf(sd.updatedAt)>-1;
+            window.__tkSent = (mir.mine||[]).slice();
             if(ours){ DATA = loc; }
             else { tkBackupConflict(CURRENT_USER.id, mir.json, srv); DATA = tkMergeData(srv, loc); setTimeout(function(){ toast('Perubahan offline digabung dengan data terbaru dari perangkat lain'); }, 1200); }
             CLOUD_SAFE = true; applyDataDefaults(); window.__tkDirty = true; window.__tkNeedCheck = false; window.__tkWasOffline = true;
@@ -7138,7 +7142,10 @@ function renderAuth(){
 
   var logoImg = (logo.match(/<img[^>]+>/)||[''])[0];
   wzStopCarousel();
-  if(authState.mode==='login'){
+  if(authState.mode==='phone'){
+    html += phoneAuthHtml();
+  }
+  else if(authState.mode==='login'){
     html += wzPage('', 
       '<h1 class="wz-h">Selamat datang kembali.</h1>'+
       '<p class="wz-p">Masuk pakai email dan password akun Tumbuh Kaya kamu.</p>'+
@@ -7150,6 +7157,7 @@ function renderAuth(){
       '</div>'+
       '<div class="wz-or"><span>atau</span></div>'+
       '<button type="button" class="wz-pill sec wz-gbtn" data-auth="google"><svg class="wz-g" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg><span>Lanjut dengan Google</span></button>'+
+      ssoRowHtml()+
       '<div class="wz-alt">Belum punya akun? <span class="lk" data-auth="goto-register">Daftar di sini</span></div>',
       '<button type="button" class="wz-back" data-auth="wz-back" aria-label="Kembali"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>'+
       '<button class="btn wz-next" data-auth="submit-login">Masuk​</button>');
@@ -7230,6 +7238,7 @@ function renderAuth(){
         '<h1 class="wz-title">Selamat datang di Tumbuh Kaya</h1>'+
         '<p class="wz-sub">Catat keuanganmu dengan rapi, dari pemasukan sampai target tabungan.</p>'+
         '<button type="button" class="wz-pill pri" data-auth="google"><svg class="wz-g" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg><span>Lanjut dengan Google</span></button>'+
+        ssoRowHtml()+
         '<div class="wz-or wz-or-w"><span>atau</span></div>'+
         '<button type="button" class="wz-pill sec" data-auth="goto-login">Masuk dengan Email</button>'+
         '<div class="wz-foot"><div class="wz-alt wz-reg">Belum punya akun? <span class="lk" data-auth="goto-register">Buat akun baru</span></div>'+
@@ -7241,8 +7250,8 @@ function renderAuth(){
   var wzMode = !(authState.mode==='lock' || authState.mode==='setpin' || authState.mode==='setpin-confirm');
   el.classList.toggle('wz', wzMode);
   document.getElementById('screen-auth').classList.toggle('wz-on', wzMode);
-  if(wzMode && !(authState.mode==='login' || authState.mode==='register')) wzStartCarousel();
-  if(authState.mode==='login' || authState.mode==='register'){
+  if(wzMode && !(authState.mode==='login' || authState.mode==='register' || authState.mode==='phone')) wzStartCarousel();
+  if(authState.mode==='login' || authState.mode==='register' || authState.mode==='phone'){
     setTimeout(function(){ var f = el.querySelector('input'); if(f){ try{ f.focus(); }catch(e){} } }, 60);
   }
 }
@@ -7295,6 +7304,10 @@ function wzBack(){
   } else if(m==='login'){
     var le = document.getElementById('auth-email-input'); if(le) authState.pendingEmail = le.value.trim();
     authState.err = '';
+  } else if(m==='phone'){
+    var pe = document.getElementById('auth-phone-input'); if(pe) authState.pendingPhone = pe.value.trim();
+    authState.err = '';
+    if((authState.phoneStep||1) > 1){ authState.phoneStep = 1; renderAuth(); return; }
   }
   authState.mode = 'welcome'; renderAuth();
 }
@@ -7469,8 +7482,14 @@ function translateFirebaseError(e){
   if(code==='auth/too-many-requests') return 'Terlalu banyak percobaan, coba lagi nanti';
   if(code==='auth/network-request-failed') return 'Tidak ada koneksi internet';
   if(code==='auth/unauthorized-domain') return 'Domain situs ini belum diizinkan di Firebase (Authentication > Settings > Authorized domains)';
-  if(code==='auth/operation-not-allowed') return 'Login Google belum diaktifkan di Firebase (Authentication > Sign-in method)';
-  if(code==='auth/account-exists-with-different-credential') return 'Email ini sudah terdaftar dengan password. Masuk pakai email dan password dulu';
+  if(code==='auth/operation-not-allowed') return 'Cara masuk ini belum diaktifkan di Firebase (Authentication > Sign-in method)';
+  if(code==='auth/account-exists-with-different-credential') return 'Email ini sudah terdaftar dengan cara masuk lain (Google, Microsoft, atau email & password). Masuk dengan cara itu dulu';
+  if(code==='auth/invalid-phone-number' || code==='auth/missing-phone-number') return 'Nomor HP tidak valid. Contoh: 08123456789';
+  if(code==='auth/invalid-verification-code' || code==='auth/missing-verification-code') return 'Kode SMS salah, cek lagi';
+  if(code==='auth/code-expired' || code==='auth/session-expired') return 'Kode SMS sudah kedaluwarsa, kirim kode baru';
+  if(code==='auth/quota-exceeded') return 'Kuota SMS Firebase habis, coba lagi nanti';
+  if(code==='auth/captcha-check-failed' || code==='auth/missing-app-credential' || code==='auth/invalid-app-credential') return 'Verifikasi keamanan gagal, muat ulang aplikasi lalu coba lagi';
+  if(code==='auth/web-storage-unsupported') return 'Browser memblokir penyimpanan, login tidak bisa dipakai di mode ini';
   if(code==='auth/popup-blocked') return 'Popup diblokir browser, izinkan popup lalu coba lagi';
   if(code==='auth/requires-recent-login') return 'Demi keamanan, masuk ulang dulu sebelum melakukan ini';
   return (e && e.message) || 'Terjadi kesalahan, coba lagi';
@@ -7547,6 +7566,131 @@ function doGoogleLogin(){
   });
 }
 
+
+/* Masuk dengan Microsoft (Firebase Auth, provider microsoft.com). Pola sama dengan Google. */
+var __msBusy = false;
+function doMicrosoftLogin(){
+  if(__msBusy) return;
+  if(!(window.firebase && firebase.auth && firebase.auth.OAuthProvider) || window.__tkNoSDK){
+    toast('Login Microsoft butuh internet. Coba lagi setelah online.'); return;
+  }
+  var prov = new firebase.auth.OAuthProvider('microsoft.com');
+  prov.setCustomParameters({prompt:'select_account'});
+  __msBusy = true; JUST_AUTHENTICATED = true; authWatchdogStart();
+  var done = function(){ __msBusy = false; };
+  fbAuth.signInWithPopup(prov).then(done).catch(function(e){
+    var c = (e && e.code) || '';
+    if(c==='auth/popup-blocked' || c==='auth/operation-not-supported-in-this-environment'){
+      try{ localStorage.setItem('tk-google-redirect','1'); }catch(x){}
+      return fbAuth.signInWithRedirect(prov);
+    }
+    done(); JUST_AUTHENTICATED = false; authWatchdogStop();
+    if(c==='auth/popup-closed-by-user' || c==='auth/cancelled-popup-request') return;
+    authState.err = translateFirebaseError(e);
+    if(authState.mode!=='login'){ authState.mode='login'; }
+    renderAuth();
+  });
+}
+
+/* Masuk dengan nomor HP (Firebase Phone Auth + reCAPTCHA tak terlihat). Nomor baru otomatis jadi akun baru. */
+var __phoneConf = null, __phoneVerifier = null, __phoneBusy = false;
+function phoneNormalize(raw){
+  var t = String(raw||'').replace(/[\s\-().]/g,'');
+  if(!t) return '';
+  if(t.charAt(0)==='+') t = '+' + t.slice(1).replace(/\D/g,'');
+  else {
+    t = t.replace(/\D/g,'');
+    if(t.indexOf('00')===0) t = '+' + t.slice(2);
+    else if(t.charAt(0)==='0') t = '+62' + t.slice(1);
+    else if(t.indexOf('62')===0) t = '+' + t;
+    else if(t.charAt(0)==='8') t = '+62' + t;
+    else return '';
+  }
+  return /^\+\d{9,15}$/.test(t) ? t : '';
+}
+function phoneResetVerifier(){
+  try{ if(__phoneVerifier) __phoneVerifier.clear(); }catch(e){}
+  __phoneVerifier = null;
+  var c = document.getElementById('auth-recaptcha'); if(c) c.innerHTML = '';
+}
+function doPhoneSend(){
+  if(__phoneBusy) return;
+  var el = document.getElementById('auth-phone-input');
+  var raw = el ? el.value : (authState.pendingPhone || '');
+  authState.pendingPhone = raw;
+  var num = phoneNormalize(raw);
+  if(!num){ toast('Nomor HP belum benar. Contoh: 08123456789'); return; }
+  if(!(window.firebase && firebase.auth && firebase.auth.RecaptchaVerifier) || window.__tkNoSDK){
+    toast('Login nomor HP butuh internet. Coba lagi setelah online.'); return;
+  }
+  if(!document.getElementById('auth-recaptcha')){
+    var rc = document.createElement('div'); rc.id = 'auth-recaptcha'; document.body.appendChild(rc);
+  }
+  __phoneBusy = true; setAuthLoading(true); authWatchdogStart();
+  phoneResetVerifier();
+  var fail = function(e){
+    __phoneBusy = false; setAuthLoading(false); phoneResetVerifier();
+    authState.err = translateFirebaseError(e);
+    renderAuth();
+  };
+  try{
+    __phoneVerifier = new firebase.auth.RecaptchaVerifier('auth-recaptcha', {size:'invisible'});
+  }catch(e){ fail(e); return; }
+  fbAuth.signInWithPhoneNumber(num, __phoneVerifier).then(function(conf){
+    __phoneConf = conf; __phoneBusy = false; setAuthLoading(false);
+    authState.phoneStep = 2; authState.phoneShown = num; authState.err = '';
+    renderAuth();
+    toast('Kode SMS dikirim ke ' + num);
+  }).catch(fail);
+}
+function doPhoneVerify(){
+  var el = document.getElementById('auth-phone-code');
+  var code = (el ? el.value : '').replace(/\D/g,'');
+  if(!__phoneConf){ authState.phoneStep = 1; authState.err = 'Sesi kode sudah berakhir, kirim kode lagi'; renderAuth(); return; }
+  if(code.length < 6){ toast('Masukkan 6 digit kode dari SMS'); return; }
+  setAuthLoading(true); authWatchdogStart(); JUST_AUTHENTICATED = true;
+  __phoneConf.confirm(code).then(function(){
+    __phoneConf = null; phoneResetVerifier();
+  }).catch(function(e){
+    JUST_AUTHENTICATED = false; setAuthLoading(false);
+    authState.err = translateFirebaseError(e);
+    renderAuth();
+  });
+}
+function phoneAuthHtml(){
+  var step = authState.phoneStep || 1;
+  var err = authState.err ? '<div class="auth-err wz-err">'+escapeHtml(authState.err)+'</div>' : '';
+  var back = '<button type="button" class="wz-back" data-auth="wz-back" aria-label="Kembali"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>';
+  if(step===1){
+    return wzPage('',
+      '<h1 class="wz-h">Masuk dengan nomor HP.</h1>'+
+      '<p class="wz-p">Kami kirim kode verifikasi lewat SMS. Kalau nomor ini belum pernah dipakai, akun baru dibuat otomatis.</p>'+
+      '<div class="wz-card"><div class="wz-lbl">Nomor HP</div>'+
+        '<div class="field"><input type="tel" id="auth-phone-input" inputmode="tel" autocomplete="tel" placeholder="08123456789" value="'+escapeHtml(authState.pendingPhone||'')+'"></div>'+
+        err+
+      '</div>',
+      back+'<button class="btn wz-next" data-auth="phone-send">Kirim Kode</button>');
+  }
+  return wzPage('',
+    '<h1 class="wz-h">Masukkan kode SMS.</h1>'+
+    '<p class="wz-p">Kode 6 digit sudah dikirim ke <b>'+escapeHtml(authState.phoneShown||'')+'</b>.</p>'+
+    '<div class="wz-card"><div class="wz-lbl">Kode verifikasi</div>'+
+      '<div class="field"><input type="text" id="auth-phone-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"></div>'+
+      err+
+      '<div class="auth-forgot" data-auth="phone-resend">Kirim ulang kode</div>'+
+      '<div class="auth-forgot" data-auth="phone-change">Ganti nomor</div>'+
+    '</div>',
+    back+'<button class="btn wz-next" data-auth="phone-verify">Verifikasi</button>');
+}
+var SSO_ICON_MS = '<svg class="wz-g" viewBox="0 0 23 23"><path fill="#f35325" d="M1 1h10v10H1z"/><path fill="#81bc06" d="M12 1h10v10H12z"/><path fill="#05a6f0" d="M1 12h10v10H1z"/><path fill="#ffba08" d="M12 12h10v10H12z"/></svg>';
+var SSO_ICON_PHONE = '<svg class="wz-g" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><line x1="11" y1="18.5" x2="13" y2="18.5"/></svg>';
+function ssoRowHtml(){
+  return '<div class="wz-row2">'+
+    '<button type="button" class="wz-pill sec wz-gbtn" data-auth="microsoft">'+SSO_ICON_MS+'Microsoft</button>'+
+    '<button type="button" class="wz-pill sec wz-gbtn" data-auth="phone">'+SSO_ICON_PHONE+'Nomor HP</button>'+
+  '</div>';
+}
+
 function doForgotPassword(){
   var emailEl = document.getElementById('auth-email-input');
   var email = (emailEl ? emailEl.value : '').trim();
@@ -7566,6 +7710,11 @@ function wireAuthEvents(){
     if(a==='goto-register'){ authState.mode='register'; authState.step=1; authState.err=''; renderAuth(); }
     else if(a==='goto-login'){ authState.mode='login'; authState.err=''; renderAuth(); }
     else if(a==='google'){ doGoogleLogin(); }
+    else if(a==='microsoft'){ doMicrosoftLogin(); }
+    else if(a==='phone'){ authState.mode='phone'; authState.phoneStep=1; authState.err=''; renderAuth(); }
+    else if(a==='phone-send' || a==='phone-resend'){ doPhoneSend(); }
+    else if(a==='phone-verify'){ doPhoneVerify(); }
+    else if(a==='phone-change'){ authState.phoneStep=1; authState.err=''; renderAuth(); }
     else if(a==='wz-back'){ wzBack(); }
     else if(a==='wz-next'){ wzRegisterNext(); }
     else if(a==='back-login'){ authState.mode='login'; authState.err=''; renderAuth(); }
@@ -7691,12 +7840,13 @@ function renderAkunInfo(){
     renderProfilFoto(); renderPinRow(); renderBiometrikRow();
     return;
   }
-  el.innerHTML = '<div class="acc-row akun-id-row"><span class="acc-name">Email</span>'+
+  var _isPhoneAcc = !CURRENT_USER.email && !!CURRENT_USER.phone;
+  el.innerHTML = '<div class="acc-row akun-id-row"><span class="acc-name">'+(_isPhoneAcc?'Nomor HP':'Email')+'</span>'+
     '<span style="display:flex; align-items:center; gap:8px; min-width:0;">'+
-      '<span class="acc-val" style="font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0;">'+escapeHtml(CURRENT_USER.email||'-')+'</span>'+
+      '<span class="acc-val" style="font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0;">'+escapeHtml(CURRENT_USER.email||CURRENT_USER.phone||'-')+'</span>'+
       '<span class="copy-btn" id="btn-copy-akun" data-akun-action="copy">'+ICONS.copy+'<span id="btn-copy-akun-lb">Salin</span></span>'+
     '</span></div>';
-  var ue1=document.getElementById('profil-ubah-email'); if(ue1) ue1.style.display='';
+  var ue1=document.getElementById('profil-ubah-email'); if(ue1) ue1.style.display = _isPhoneAcc ? 'none' : '';
   renderProfilFoto();
   renderPinRow();
   renderBiometrikRow();
@@ -7893,9 +8043,9 @@ function simpanNamaAkun(){
 }
 function copyAkunNumber(){
   if(!CURRENT_USER) return;
-  var id = CURRENT_USER.email || CURRENT_USER.id;
+  var id = CURRENT_USER.email || CURRENT_USER.phone || CURRENT_USER.id;
   var done = function(){
-    toast('Email disalin');
+    toast(CURRENT_USER.email ? 'Email disalin' : 'Nomor disalin');
     var btn = document.getElementById('btn-copy-akun');
     var lb = document.getElementById('btn-copy-akun-lb');
     if(btn && lb){
@@ -15570,17 +15720,20 @@ function tempoPayload(){
   }
   (DATA.hutang||[]).forEach(function(h){ if(h && h.status==='Belum Lunas' && h.jatuhTempo) tambah('Hutang', h.untuk||'-', h.jatuhTempo, sisaPinjam(h)); });
   (DATA.piutang||[]).forEach(function(p){ if(p && p.status==='Berjalan' && p.jatuhTempo) tambah('Piutang', p.nama||'-', p.jatuhTempo, sisaPinjam(p)); });
+  if(t.pasif!==false && typeof window.dividenPushItems==='function') window.dividenPushItems().forEach(function(x){ items.push({ id:x.id, tipe:x.tipe, label:x.label, tgl:x.tgl, jumlah:x.jumlah }); });
   return { aktif:!!t.aktif, jam:t.jam||'08:00', hari:tempoHariList(t.paket), items:items };
 }
 function tempoFormIsi(){
   var t = tempoCfg(), g = function(id){ return document.getElementById(id); };
   if(!g('tp-aktif')) return;
   g('tp-aktif').checked = !!t.aktif; g('tp-paket').value = t.paket||'3'; g('tp-jam').value = t.jam||'08:00';
+  if(g('tp-pasif')) g('tp-pasif').checked = t.pasif!==false;
 }
 function tempoHint(txt){ var el = document.getElementById('tp-hint'); if(el) el.textContent = txt; }
 function tempoSimpan(){
   var t = tempoCfg(), g = function(id){ return document.getElementById(id); }, c = infaqCfg();
   t.aktif = g('tp-aktif').checked; t.paket = g('tp-paket').value || '3'; t.jam = g('tp-jam').value || '08:00';
+  if(g('tp-pasif')) t.pasif = g('tp-pasif').checked;
   saveData();
   if(!c.pushOn || !c.pushUrl){
     tempoHint('Tersimpan, tapi push belum aktif di HP ini. Tekan Aktifkan push di kartu Pengingat Infaq di atas dulu.');
@@ -15607,11 +15760,11 @@ document.addEventListener('click', function(e){ if(e.target && e.target.id==='tp
 /* Simpan otomatis: centang, pilihan hari, dan jam langsung tersimpan begitu diubah (tanpa harus menekan tombol Simpan) */
 document.addEventListener('change', function(e){
   var id = e.target && e.target.id;
-  if(id==='tp-aktif' || id==='tp-paket' || id==='tp-jam'){ clearTimeout(window.__tpS); window.__tpS = setTimeout(tempoSimpan, 350); }
+  if(id==='tp-aktif' || id==='tp-pasif' || id==='tp-paket' || id==='tp-jam'){ clearTimeout(window.__tpS); window.__tpS = setTimeout(tempoSimpan, 350); }
 });
 /* Ketuk notifikasi -> langsung ke halaman yang dituju (hutang / piutang / Home) */
 function tkBukaDari(tujuan){
-  if(['hutang','piutang','dashboard'].indexOf(tujuan) < 0) return;
+  if(['hutang','piutang','dividen','dashboard'].indexOf(tujuan) < 0) return;
   var n = 0;
   (function coba(){
     try{ if(typeof go==='function' && CURRENT_USER){ go(tujuan); return; } }catch(e){}
@@ -15682,7 +15835,7 @@ function rcLipatInit(){
     var grp = document.createElement('div'); grp.className = 'card rc-group';
     grp.innerHTML = '<div class="rc-gt">Pengingat</div>';
     if(cInf){ cInf.classList.remove('card'); cInf.classList.add('rc-sub'); lipat(cInf, 'Pengingat infaq', false, false); grp.appendChild(cInf); }
-    if(cTmp){ cTmp.classList.remove('card'); cTmp.classList.add('rc-sub'); lipat(cTmp, 'Jatuh tempo hutang &amp; piutang', false, false); grp.appendChild(cTmp); }
+    if(cTmp){ cTmp.classList.remove('card'); cTmp.classList.add('rc-sub'); lipat(cTmp, 'Jatuh tempo &amp; pendapatan pasif', false, false); grp.appendChild(cTmp); }
     if(cBuat) main.appendChild(cBuat);
     if(cList) main.appendChild(cList);
     main.appendChild(grp);
@@ -15778,6 +15931,29 @@ document.addEventListener('click', function(e){
 });
 setInterval(function(){ try{ if(CURRENT_USER){ infaqNotifCek(); } }catch(e){} }, 60000);
 document.addEventListener('visibilitychange', function(){ if(!document.hidden){ try{ infaqNotifCek(); renderReminders(); }catch(e){} } });
+/* Cadangan kalau push belum aktif: notifikasi pendapatan pasif saat aplikasi terbuka / hidup di latar */
+function pasifNotifCek(){
+  try{
+    var t = tempoCfg(), c = infaqCfg();
+    if(!t.aktif || t.pasif===false || c.pushOn || typeof window.dividenPushItems!=='function') return;
+    if(!('Notification' in window) || Notification.permission!=='granted') return;
+    var now = new Date(), jm = String(t.jam||'08:00').split(':');
+    if(now.getHours()*60+now.getMinutes() < (+jm[0])*60+(+jm[1])) return;
+    var tgl = todayISO(), hari = tempoHariList(t.paket);
+    if(!t.sudah || t.sudah.tgl!==tgl) t.sudah = { tgl:tgl, ids:[] };
+    window.dividenPushItems().forEach(function(x){
+      if(hari.indexOf(x.days)<0 || t.sudah.ids.indexOf(x.id)>-1) return;
+      t.sudah.ids.push(x.id); saveData();
+      var judul = x.tipe+' '+(x.days===0 ? 'hari ini' : 'H-'+x.days);
+      var opsi = { body:x.label+'\n'+fmtTglIndo(x.tgl)+(x.jumlah>0 ? ' \u2022 perkiraan '+fmt(x.jumlah) : ''), tag:x.id, badge:'badge-96.png', data:{ goto:'dividen' } };
+      var biasa = function(){ try{ new Notification(judul, opsi); }catch(e){} };
+      if(navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(function(reg){ reg.showNotification(judul, opsi); }).catch(biasa);
+      else biasa();
+    });
+  }catch(e){ console.error(e); }
+}
+setInterval(function(){ try{ if(CURRENT_USER){ pasifNotifCek(); } }catch(e){} }, 60000);
+document.addEventListener('visibilitychange', function(){ if(!document.hidden){ try{ pasifNotifCek(); }catch(e){} } });
 function renderReminders(){
   var wrap = document.getElementById('db-reminder-wrap');
   var el = document.getElementById('db-reminders');
@@ -22726,13 +22902,12 @@ function renderRataRataHarian(){
     var up = pc>0, c = up ? 'var(--danger)' : 'var(--pos)';
     return '<span style="font-size:'+fs+'px; font-weight:800; color:'+c+'; padding:1px 8px; border-radius:99px; background:color-mix(in srgb,'+c+' 14%,transparent);">'+(up?'▲ ':'▼ ')+Math.abs(pc)+'%</span>';
   }
-  var html = '<div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:2px 0 12px; border-bottom:1px solid var(--line); margin-bottom:8px;">'+
-    '<div><div class="meta-sub" style="font-size:12px;">Rata-rata semua kategori • '+totalHari+' hari</div>'+
-    '<div class="mono" style="font-weight:800; font-size:22px; margin-top:2px;">'+fmt(avgSemua)+'<span style="font-size:12px; font-weight:600; color:var(--text-2);">/hari</span></div></div>'+
-    '<div style="text-align:right;">'+(prevTotal!==null ? '<div style="margin-bottom:4px;">'+deltaChip(totalSemua,prevTotal)+' <span class="meta-sub" style="font-size:11.5px;">vs periode sebelumnya</span></div>' : '')+
-    '<div class="meta-sub" style="font-size:12px;">Proyeksi 30 hari ≈ <b>'+fmt(avgSemua*30)+'</b></div></div></div>'+
-    (totalSesekali>0 ? '<div class="meta-sub" style="margin:0 0 6px; font-size:12px;">Rutin '+fmt(totalRutin/totalHari)+'/hari • Sesekali/dadakan total '+fmt(totalSesekali)+'</div>' : '')+
-    '<div class="meta-sub" style="margin:0 0 8px; font-size:11.5px; opacity:.85;">Rata-rata = total ÷ jumlah hari dalam periode (semua hari dihitung, bukan hanya hari yang ada transaksi).</div>';
+  var html = '<div class="ra-hero"><small>Rata-rata semua kategori • '+totalHari+' hari</small>'+
+    '<div class="mono ra-v">'+fmt(avgSemua)+'<span>/hari</span></div>'+
+    (prevTotal!==null ? '<div class="ra-d">'+deltaChip(totalSemua,prevTotal)+'<small>vs periode sebelumnya</small></div>' : '')+
+    '<div class="ra-p"><small>Proyeksi 30 hari</small><b class="mono">≈ '+fmt(avgSemua*30)+'</b></div></div>'+
+    (totalSesekali>0 ? '<div class="ra-duo"><div class="a"><small>Rutin</small><b class="mono">'+fmt(totalRutin/totalHari)+'<span>/hari</span></b></div><div class="b"><small>Sesekali/dadakan total</small><b class="mono">'+fmt(totalSesekali)+'</b></div></div>' : '')+
+    '<div class="ra-note">Rata-rata = total ÷ jumlah hari dalam periode (semua hari dihitung, bukan hanya hari yang ada transaksi).</div>';
 
   function barisKat(r){
     var infoHari = (perKategoriSejakAwal && r.hariAktif!==totalHari) ? (' • '+r.hariAktif+' hari') : '';
@@ -25896,7 +26071,7 @@ function init(){
     if(user){
       if(IS_GUEST || guestActive()){ IS_GUEST = false; try{ localStorage.removeItem(GUEST_FLAG); }catch(e){} }
       authWatchdogStop();
-      CURRENT_USER = { id:user.uid, nama:user.displayName || (user.email? user.email.split('@')[0]:'Pengguna'), email:user.email };
+      CURRENT_USER = { id:user.uid, nama:user.displayName || (user.email? user.email.split('@')[0] : (user.phoneNumber||'Pengguna')), email:user.email, phone:user.phoneNumber||'' };
       /* Sinkron email: kalau email akun berubah (mis. setelah Ubah Email), simpan ulang dokumen data supaya email lama tidak tertinggal di server */
       try{
         var _ek='tk-email-synced-'+user.uid, _em=String(user.email||'').toLowerCase();
@@ -33856,8 +34031,8 @@ html[data-theme="light"] #db-compact > .dc-t:has(.dc-ok){--ac:#19B894;} /* kondi
   };
 
   window.dvHoldingsPub = function(i){ return dvHoldings(i||'Saham'); };
-  window.dvIsiDariPengingat = function(kode, tanggal){
-    try{ dvIns = 'Saham'; dvReset(); if(kode){ $('dv-kode').value = nk(kode); dvFillKode(kode); } if(tanggal) $('dv-tanggal').value = tanggal; dvPreview(); $('dv-form-title').scrollIntoView({behavior:'smooth', block:'center'}); }catch(e){}
+  window.dvIsiDariPengingat = function(kode, tanggal, ins){
+    try{ dvIns = ins || 'Saham'; dvReset(); if(kode){ $('dv-kode').value = nk(kode); dvFillKode(kode); } if(tanggal) $('dv-tanggal').value = tanggal; dvPreview(); $('dv-form-title').scrollIntoView({behavior:'smooth', block:'center'}); }catch(e){}
   };
   window.dvOpen = function(){
     dvRecords().forEach(function(r){ dvEnsureSumber(r.p.sumber); });
@@ -33900,42 +34075,71 @@ html[data-theme="light"] #db-compact > .dc-t:has(.dc-ok){--ac:#19B894;} /* kondi
 /* ============ PENGINGAT DIVIDEN: tanggal dividen saham yang akan datang ============
    Disimpan di DATA.dividenReminder = [{id,kode,jenis,tanggal,dps,ket}]. Muncul di halaman Dividen Saham dan di pengingat Beranda (H-7). */
 (function(){
-  var JENIS = {cum:'Cum date', ex:'Ex date', rec:'Recording date', bayar:'Tanggal pembayaran'};
-  var JENIS_EN = {cum:'Cum date', ex:'Ex date', rec:'Recording date', bayar:'Payment date'};
+  var JENIS = {cum:'Cum date', ex:'Ex date', rec:'Recording date', bayar:'Tanggal pembayaran', tempo:'Jatuh tempo'};
+  var JENIS_EN = {cum:'Cum date', ex:'Ex date', rec:'Recording date', bayar:'Payment date', tempo:'Maturity date'};
   var editId = null;
   function $(id){ return document.getElementById(id); }
   function esc(s){ return escapeHtml(String(s==null ? '' : s)); }
-  function nk(k){ return String(k||'').trim().toUpperCase().split(/\s+/)[0] || ''; }
+  function nk(k){ return String(k||'').trim().toUpperCase().replace(/\s+/g,' '); }
+  var WARNA = {'Saham':'#60A5FA','Emas':'#FBBF24','Reksadana':'#A78BFA','ETF':'#22D3EE','Obligasi':'#F472B6','Deposito':'#FB923C','Crypto':'#F87171','Simpanan Koperasi':'#4ADE80','Taspen':'#94A3B8'};
+  function insOf(r){ return r.instrumen || 'Saham'; }
+  function lot(i){ return i==='Saham' || i==='ETF'; }
+  function hasil(i){ return lot(i) ? L('Dividen','Dividend') : (i==='Deposito' ? L('Bunga','Interest') : (i==='Obligasi' ? L('Kupon','Coupon') : L('Hasil','Returns'))); }
+  function angka(v){ return parseFloat(String(v||'').replace(/\./g,'').replace(',','.')) || 0; }
+  function holdings(i){ try{ return window.dvHoldingsPub(i) || {}; }catch(e){ return {}; } }
+  function pakaiIns(ins, jenis){
+    $('dr-ins').value = ins;
+    $('dr-ins-chips').innerHTML = INSTRUMEN_INVESTASI.map(function(i){ return '<button type="button" data-ins="'+esc(i)+'" class="'+(i===ins?'on':'')+'" aria-pressed="'+(i===ins)+'" style="--c:'+(WARNA[i]||'#94A3B8')+';">'+esc(i)+'</button>'; }).join('');
+    var opsi = lot(ins) ? ['cum','ex','rec','bayar'] : ['bayar','tempo'];
+    $('dr-jenis').innerHTML = opsi.map(function(j){ return '<option value="'+j+'">'+esc(jn(j))+'</option>'; }).join('');
+    $('dr-jenis').value = opsi.indexOf(jenis)>-1 ? jenis : 'bayar';
+    $('dr-kode-lbl').textContent = ins==='Saham' ? L('Kode Saham','Stock Code') : L('Kode/Nama Produk','Code/Product Name');
+    $('dr-kode').placeholder = ins==='Saham' ? 'cth: BBCA' : (ins==='Deposito' ? 'cth: Krom Max 12 Bulan' : L('nama produk','product name'));
+    $('dr-dps-lbl').textContent = lot(ins) ? L('Dividen per Lembar (Rp, opsional)','Dividend per Share (Rp, optional)') : L('Perkiraan '+hasil(ins)+' Bersih (Rp, opsional)','Estimated Net '+hasil(ins)+' (Rp, optional)');
+    $('dr-dps').placeholder = lot(ins) ? 'cth: 233,5' : 'cth: 25.000';
+    $('dr-kode-list').innerHTML = Object.keys(holdings(ins)).filter(function(k){ return holdings(ins)[k].held; }).map(function(k){ return '<option value="'+esc(k)+'">'; }).join('');
+  }
   function list(){ if(!Array.isArray(DATA.dividenReminder)) DATA.dividenReminder = []; return DATA.dividenReminder; }
   function jn(j){ return L(JENIS[j]||j, JENIS_EN[j]||j); }
+  /* Daftar untuk notifikasi HP: ikut jadwal H- yang sama dengan hutang & piutang */
+  window.dividenPushItems = function(){
+    var out = [], cnt = {};
+    (DATA.dividenReminder||[]).forEach(function(r){
+      var d = daysUntil(r.tanggal);
+      if(d===null || d<0) return;
+      var ins = insOf(r), tipe = hasil(ins), label = (r.kode||'-')+' \u2022 '+jn(r.jenis);
+      var n = angka(r.dps), jumlah = 0;
+      if(n>0) jumlah = lot(ins) ? Math.round(holdingLembar(r.kode, ins)*n*0.9) : Math.round(n);
+      var base = 'D|'+(r.id||label)+'|'+r.tanggal; cnt[base] = (cnt[base]||0)+1;
+      out.push({ id: base+(cnt[base]>1 ? '#'+cnt[base] : ''), tipe:tipe, label:label, tgl:r.tanggal, jumlah:jumlah, days:d });
+    });
+    return out;
+  };
   window.dividenReminderItems = function(){
     var out = [];
     (DATA.dividenReminder||[]).forEach(function(r){
       var d = daysUntil(r.tanggal);
       if(d===null || d<0 || d>7) return;
-      out.push({days:d, tanggal:r.tanggal, tipe:'Dividen', label:(r.kode||'-'), ket:jn(r.jenis)+(r.dps?' · Rp'+r.dps+'/'+L('lembar','share'):''), sub:'—', badge: d===0 ? L('Hari ini','Today') : null, soft:true, goto:'dividen'});
+      out.push({days:d, tanggal:r.tanggal, tipe:hasil(insOf(r)), label:(r.kode||'-'), ket:jn(r.jenis)+(r.dps?' · Rp'+r.dps+(lot(insOf(r))?'/'+L('lembar','share'):''):''), sub:'—', badge: d===0 ? L('Hari ini','Today') : null, soft:true, goto:'dividen'});
     });
     return out;
   };
   function reset(){
     editId = null;
     ['dr-kode','dr-tanggal','dr-dps','dr-ket'].forEach(function(i){ $(i).value=''; });
-    $('dr-jenis').value = 'bayar';
+    pakaiIns('Saham','bayar');
     $('dr-form-title').textContent = L('Tambah Pengingat','Add Reminder');
     $('dr-save').textContent = L('Simpan Pengingat','Save Reminder');
     $('dr-cancel').style.display = 'none';
   }
-  function holdingLembar(kode){
-    try{ var h = window.dvHoldingsPub()[nk(kode)]; if(h && h.held && h.lot>0 && h.unitOk) return h.lot*100; }catch(e){}
+  function holdingLembar(kode, ins){
+    try{ var h = holdings(ins)[nk(kode)]; if(h && h.held && h.lot>0 && h.unitOk) return h.lot*100; }catch(e){}
     return 0;
   }
   function render(){
-    var dl = $('dr-kode-list'), hold = {};
-    try{ hold = window.dvHoldingsPub(); }catch(e){}
-    dl.innerHTML = Object.keys(hold).filter(function(k){ return hold[k].held; }).map(function(k){ return '<option value="'+esc(k)+'">'; }).join('');
     var all = list().slice().sort(function(a,b){ return (a.tanggal||'').localeCompare(b.tanggal||''); });
     var box = $('dr-list');
-    if(!all.length){ box.innerHTML = '<div class="empty" style="margin-bottom:10px;">'+L('Belum ada pengingat dividen.','No dividend reminders yet.')+'</div>'; return; }
+    if(!all.length){ box.innerHTML = '<div class="empty" style="margin-bottom:10px;">'+L('Belum ada pengingat. Tambahkan di bawah.','No reminders yet. Add one below.')+'</div>'; return; }
     var up = all.filter(function(r){ var d = daysUntil(r.tanggal); return d!==null && d>=0; });
     var past = all.filter(function(r){ var d = daysUntil(r.tanggal); return d===null || d<0; }).reverse();
     function row(r, lewat){
@@ -33945,12 +34149,12 @@ html[data-theme="light"] #db-compact > .dc-t:has(.dc-ok){--ac:#19B894;} /* kondi
       else if(d===1){ badge = L('Besok','Tomorrow'); c = 'var(--warn)'; }
       else { badge = d+' '+L('hari lagi','days left'); c = d<=7 ? 'var(--warn)' : 'var(--primary)'; }
       var tg = r.tanggal; try{ tg = fmtTglIndo(r.tanggal); }catch(e){}
-      var dpsN = parseFloat(String(r.dps||'').replace(/\./g,'').replace(',','.')), lb = holdingLembar(r.kode), est = '';
+      var ins = insOf(r), dpsN = angka(r.dps), lb = lot(ins) ? holdingLembar(r.kode, ins) : 0, est = '';
       if(dpsN>0 && lb>0) est = '<div class="meta" style="margin-top:2px;">'+L('Perkiraan bersih ','Estimated net ')+'<b>'+fmt(Math.round(lb*dpsN*0.9))+'</b> <span style="opacity:.7;">('+L('dari '+lb+' lembar, pajak 10%','from '+lb+' shares, 10% tax')+')</span></div>';
       var catat = (r.jenis==='bayar') ? '<button type="button" class="rc2-btn" data-dr="catat" data-id="'+r.id+'">'+L('Catat','Record')+'</button>' : '';
-      return '<div class="rc2 in'+(lewat?' off':'')+'" style="--c:var(--pos); margin-top:10px;"><div class="rc2-main" style="grid-column:1 / -1;">'+
+      return '<div class="rc2 in dr-item'+(lewat?' off':'')+'" style="--c:'+(WARNA[ins]||'#94A3B8')+'; margin-top:10px;"><div class="rc2-main" style="grid-column:1 / -1;">'+
         '<div class="rc2-top"><span class="rc2-name">'+esc(r.kode)+'</span><span class="rc2-badge" style="--b:'+c+';">'+badge+'</span></div>'+
-        '<div class="rc2-meta"><span class="rc2-tag">'+esc(jn(r.jenis))+'</span><span>'+esc(tg)+'</span>'+(r.dps?'<span>Rp'+esc(r.dps)+'/'+L('lembar','share')+'</span>':'')+'</div>'+
+        '<div class="rc2-meta"><span class="rc2-tag dr-ins-tag">'+esc(ins)+'</span><span class="rc2-tag">'+esc(jn(r.jenis))+'</span><span>'+esc(tg)+'</span>'+(r.dps?'<span>Rp'+esc(r.dps)+(lot(ins)?'/'+L('lembar','share'):' '+L('perkiraan','estimate'))+'</span>':'')+'</div>'+
         est+(r.ket?'<div class="rc2-ket">'+esc(r.ket)+'</div>':'')+
         '<div class="rc2-acts">'+catat+'<button type="button" class="rc2-btn" data-dr="edit" data-id="'+r.id+'">Edit</button><button type="button" class="rc2-btn danger" data-dr="hapus" data-id="'+r.id+'">'+L('Hapus','Delete')+'</button></div></div></div>';
     }
@@ -33961,16 +34165,18 @@ html[data-theme="light"] #db-compact > .dc-t:has(.dc-ok){--ac:#19B894;} /* kondi
   window.drRender = render;
   function save(){
     var kode = nk($('dr-kode').value), tgl = $('dr-tanggal').value;
-    if(!kode){ toast(L('Isi kode saham dulu','Enter the stock code first')); return; }
+    if(!kode){ toast(L('Isi kode/nama produk dulu','Enter the code or product name first')); return; }
     if(!tgl){ toast(L('Isi tanggalnya dulu','Enter the date first')); return; }
-    var rec = { id: editId || ('dr'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)), kode:kode, jenis:$('dr-jenis').value, tanggal:tgl, dps:$('dr-dps').value.trim(), ket:$('dr-ket').value.trim() };
+    var rec = { id: editId || ('dr'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)), kode:kode, instrumen:$('dr-ins').value, jenis:$('dr-jenis').value, tanggal:tgl, dps:$('dr-dps').value.trim(), ket:$('dr-ket').value.trim() };
     var arr = list(), i = arr.findIndex(function(x){ return x.id===rec.id; });
     if(i>-1) arr[i] = rec; else arr.push(rec);
     saveData(); reset(); render();
-    toast(L('Pengingat dividen disimpan','Dividend reminder saved'));
+    toast(L('Pengingat disimpan','Reminder saved'));
     try{ if(typeof renderReminders==='function') renderReminders(); }catch(e){}
   }
   var root = $('view-dividen');
+  $('dr-ins-chips').addEventListener('click', function(ev){ var b = ev.target.closest('[data-ins]'); if(!b) return; $('dr-kode').value = ''; $('dr-dps').value = ''; pakaiIns(b.getAttribute('data-ins'), $('dr-jenis').value); });
+  pakaiIns('Saham','bayar');
   $('dr-save').addEventListener('click', save);
   $('dr-cancel').addEventListener('click', function(){ reset(); });
   $('dr-card').addEventListener('click', function(ev){
@@ -33978,16 +34184,16 @@ html[data-theme="light"] #db-compact > .dc-t:has(.dc-ok){--ac:#19B894;} /* kondi
     var id = b.getAttribute('data-id'), r = list().find(function(x){ return x.id===id; }); if(!r) return;
     var act = b.getAttribute('data-dr');
     if(act==='hapus'){
-      showConfirm(L('Hapus pengingat dividen '+r.kode+'?','Delete the dividend reminder for '+r.kode+'?'), function(){
+      showConfirm(L('Hapus pengingat '+r.kode+'?','Delete the reminder for '+r.kode+'?'), function(){
         DATA.dividenReminder = list().filter(function(x){ return x.id!==id; }); saveData(); render();
         try{ if(typeof renderReminders==='function') renderReminders(); }catch(e){}
       });
     } else if(act==='edit'){
-      editId = id; $('dr-kode').value = r.kode; $('dr-jenis').value = r.jenis; $('dr-tanggal').value = r.tanggal; $('dr-dps').value = r.dps||''; $('dr-ket').value = r.ket||'';
+      editId = id; pakaiIns(insOf(r), r.jenis); $('dr-kode').value = r.kode; $('dr-tanggal').value = r.tanggal; $('dr-dps').value = r.dps||''; $('dr-ket').value = r.ket||'';
       $('dr-form-title').textContent = L('Edit Pengingat','Edit Reminder'); $('dr-save').textContent = L('Simpan Perubahan','Save Changes'); $('dr-cancel').style.display = '';
       try{ $('dr-form-title').scrollIntoView({behavior:'smooth', block:'center'}); }catch(e){}
     } else if(act==='catat'){
-      window.dvIsiDariPengingat(r.kode, r.tanggal);
+      window.dvIsiDariPengingat(r.kode, r.tanggal, insOf(r));
     }
   });
 })();
@@ -33995,6 +34201,14 @@ html[data-theme="light"] #db-compact > .dc-t:has(.dc-ok){--ac:#19B894;} /* kondi
 <style id="dr-css">
 #view-dividen .dr-form{margin-top:16px; padding-top:14px; border-top:1px dashed var(--line);}
 #view-dividen .dr-ttl{font-size:13px; font-weight:800; margin-bottom:10px;}
+#view-dividen #dr-ins-chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:6px;}
+#view-dividen #dr-ins-chips button{border:1px solid var(--c); background:transparent; color:var(--text); border-radius:99px; padding:8px 13px; font-family:inherit; font-size:12px; font-weight:700; cursor:pointer;}
+#view-dividen #dr-ins-chips button.on{background:var(--c); color:#111;}
+#view-dividen .dr-form{border:1px solid var(--line); border-radius:18px; padding:14px; background:linear-gradient(160deg,rgba(96,165,250,.10),rgba(167,139,250,.05));}
+#view-dividen #dr-list > .empty{border:1px dashed var(--line); border-radius:16px; padding:18px; font-size:12.5px;}
+#view-dividen .dr-item{border-left:4px solid var(--c) !important;}
+#view-dividen .dr-ins-tag{background:var(--c) !important; color:#111 !important;}
+#view-dividen #dr-save{background:linear-gradient(135deg,#3B5BB5,#6D55B8) !important; color:#fff !important; border:0 !important;}
 #view-dividen #dr-card .rc2{display:block;}
 #view-dividen #dr-card .rc2 .rc2-ic{display:none;}
 </style>
@@ -34847,15 +35061,16 @@ var _tkSoftToastAt = 0;
 function tkSend(uid, js, payload){
   var ts = payload.updatedAt, mkey = 'main-'+uid;
   window.__tkDirty = true;
-  TKM.set(mkey, { json:js, base:window.__tkBase||null, sent:ts, dirty:true, at:Date.now() });
+  (window.__tkSent = window.__tkSent || []).push(ts);
+  while(window.__tkSent.length > 30) window.__tkSent.shift();
+  TKM.set(mkey, { json:js, base:window.__tkBase||null, sent:ts, mine:window.__tkSent.slice(), dirty:true, at:Date.now() });
   if(window.__tkNoSDK || navigator.onLine === false){
     window.__tkNeedCheck = true; window.__tkWasOffline = true; tkSetOffline(true, true);
     return Promise.resolve();
   }
   var ref = fbDb.collection('users').doc(uid).collection('data').doc('main');
   function ack(){
-    window.__tkBase = ts; (window.__tkSent = window.__tkSent || []).push(ts);
-    if(window.__tkSent.length > 30) window.__tkSent.shift();
+    window.__tkBase = ts;
     if(window.__tkLastTs === ts){
       window.__tkDirty = false; window.__tkNeedCheck = false;
       TKM.set(mkey, { json:js, base:ts, sent:null, dirty:false, at:Date.now() });
@@ -36923,6 +37138,225 @@ html #set-accounts .rek-block[style*="margin-left"] > div:first-child{border-bot
 #rekap-investasi .ri-nil > span:last-child{background:rgba(245,158,11,.16);}
 #rekap-investasi .ri-nil > span:first-child small{color:#3B82F6; font-weight:700;}
 #rekap-investasi .ri-nil > span:last-child small{color:#D97706; font-weight:700;}
+</style>
+<style id="pjk-css">
+#pjk-open{display:flex; width:100%; justify-content:space-between; align-items:center; text-align:left; padding:14px 18px; margin:0 0 14px; border:0; border-radius:18px; background:linear-gradient(135deg,#27345C,#4A3F73); color:#fff; font-family:inherit; cursor:pointer;}
+#pjk-open b{display:block; font-size:14px;} #pjk-open small{font-size:11.5px; opacity:.8;} #pjk-open i{font-style:normal; font-size:24px;}
+#pjk{position:fixed; inset:0; z-index:9000; overflow-y:auto; background:var(--bg,#0B0B0B); color:var(--text); display:none;}
+#pjk.show{display:block;}
+#pjk .w{max-width:560px; margin:0 auto; padding:16px 16px 60px;}
+#pjk .top{display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;}
+#pjk .top h2{font-size:20px; margin:0;} #pjk .top > div{display:flex; gap:8px; align-items:center;} #pjk .top > div > *{width:auto !important; margin:0 !important;}
+#pjk .top button, #pjk select{border:1px solid var(--line); background:var(--surface); color:var(--text); border-radius:12px; padding:9px 14px; font-family:inherit; font-size:13px; font-weight:700;}
+#pjk .hero{border-radius:22px; padding:20px; color:#fff; background:linear-gradient(135deg,#27345C,#4A3F73);}
+#pjk .hero small{font-size:12px; opacity:.85;} #pjk .hero .v{font-size:30px; font-weight:800; margin:4px 0 14px;}
+#pjk .duo{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+#pjk .duo div{background:rgba(255,255,255,.12); border-radius:14px; padding:10px 12px;} #pjk .duo b{display:block; font-size:14px; margin-top:2px;}
+#pjk h3{font-size:14px; margin:22px 0 10px;}
+#pjk .box{background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:4px 14px;}
+#pjk .r{display:flex; justify-content:space-between; gap:12px; align-items:center; padding:12px 0; border-top:1px solid var(--line); font-size:13px;}
+#pjk .r:first-child{border-top:0;} #pjk .r > div{min-width:0; flex:1;} #pjk .r b{display:block; overflow-wrap:anywhere;} #pjk .r small{display:block; color:var(--text-2); font-size:11.5px; margin-top:2px;}
+#pjk .r > strong{white-space:nowrap;}
+#pjk .dot{flex:none; width:12px; height:12px; border-radius:4px; background:var(--c);}
+#pjk .bar{height:5px; border-radius:5px; background:var(--line); margin-top:7px; overflow:hidden;} #pjk .bar span{display:block; height:100%; background:var(--c);}
+#pjk .late{color:#F87171 !important; font-weight:700;}
+#pjk .note{font-size:11.5px; color:var(--text-2); line-height:1.5; margin-top:18px;}
+#pjk .kosong{padding:16px 0; text-align:center; color:var(--text-2); font-size:12.5px;}
+</style>
+<script>
+/* ============ HALAMAN PAJAK (hanya membaca data, tidak mengubah apa pun) ============ */
+var PJK_TAHUN = null;
+var PJK_RE = /pajak|\bpbb\b|\bpph\b|\bbphtb\b|\bbbnkb\b|\bpkb\b/i;
+var PJK_GRUP = [
+  ['BPHTB', /bphtb/i, '#C084FC'],
+  ['Kendaraan Bermotor', /kendaraan|motor|mobil|\bpkb\b|bbnkb|stnk/i, '#60A5FA'],
+  ['PBB', /\bpbb\b|bumi/i, '#4ADE80'],
+  ['PPh', /\bpph\b|penghasilan/i, '#FBBF24'],
+  ['Lainnya', /./, '#F472B6']
+];
+function pajakGrup(txt){ for(var i=0;i<PJK_GRUP.length;i++) if(PJK_GRUP[i][1].test(txt)) return PJK_GRUP[i]; return PJK_GRUP[PJK_GRUP.length-1]; }
+function pajakAdalah(x){ return PJK_RE.test([x.jenis, x.sub, x.katPg, x.subPg].join(' | ')); }
+function pajakData(){
+  var bayar = [], tempo = [], div = [];
+  function item(x, nominal, tgl){
+    var teks = [x.jenis, x.sub, x.katPg, x.subPg, x.ket].join(' ');
+    return {tgl:tgl||'', v:nominal, g:pajakGrup(teks), judul:x.jenis||'Pajak', ket:x.ket||'', rek:x.metode ? accountOptionLabel(x.metode) : ''};
+  }
+  (DATA.pengeluaran||[]).forEach(function(x){ if(pajakAdalah(x)) bayar.push(item(x, x.jumlah||0, x.tanggal)); });
+  tagihanDibayar().forEach(function(x){ if(pajakAdalah(x)) bayar.push(item(x, x.jumlah||0, x.tanggal)); });
+  (DATA.tagihan||[]).forEach(function(x){ if(x.status==='Belum Lunas' && pajakAdalah(x) && sisaPinjamAkhir(x)>0) tempo.push(item(x, sisaPinjamAkhir(x), x.jatuhTempo)); });
+  (DATA.recurring||[]).forEach(function(r){
+    if(r.tipe==='tagihan' && r.aktif && r.nextDue && PJK_RE.test(r.label||'')) tempo.push({tgl:r.nextDue, v:r.jumlah||0, g:pajakGrup(r.label+' '+(r.ket||'')), judul:r.label, ket:'Jadwal berulang'});
+  });
+  (DATA.pemasukan||[]).forEach(function(p){ if(p.dividen && p.dividen.pajak>0) div.push({tgl:p.tanggal||'', v:p.dividen.pajak, kode:p.dividen.kode||'-', bruto:p.dividen.bruto||0}); });
+  return {bayar:bayar, tempo:tempo, div:div};
+}
+function pajakRender(){
+  var el = document.getElementById('pjk'), d = pajakData(), now = todayISO();
+  var th = {}; th[now.slice(0,4)] = 1; d.bayar.concat(d.div).forEach(function(x){ if(x.tgl) th[x.tgl.slice(0,4)] = 1; });
+  var tahun = PJK_TAHUN && th[PJK_TAHUN] ? PJK_TAHUN : now.slice(0,4);
+  function diTahun(x){ return x.tgl.slice(0,4)===tahun; }
+  var bayar = d.bayar.filter(diTahun).sort(function(a,b){ return b.tgl.localeCompare(a.tgl); }), div = d.div.filter(diTahun);
+  function jum(a){ return a.reduce(function(t,x){ return t+x.v; },0); }
+  var tb = jum(bayar), td = jum(div);
+  function kosong(t){ return '<div class="kosong">'+t+'</div>'; }
+  var per = {}; bayar.forEach(function(x){ var k = x.g[0]; if(!per[k]) per[k] = {nama:k, c:x.g[2], v:0, n:0}; per[k].v += x.v; per[k].n++; });
+  var grup = Object.keys(per).map(function(k){ return per[k]; }).sort(function(a,b){ return b.v-a.v; });
+  var kode = {}; div.forEach(function(x){ var o = kode[x.kode] || (kode[x.kode] = {v:0, bruto:0, n:0}); o.v += x.v; o.bruto += x.bruto; o.n++; });
+  var tempo = d.tempo.sort(function(a,b){ return (a.tgl||'9999').localeCompare(b.tgl||'9999'); });
+  var h = '<div class="w"><div class="top"><h2>Pajak</h2><div><select id="pjk-th" aria-label="Tahun">'+Object.keys(th).sort().reverse().map(function(y){ return '<option'+(y===tahun?' selected':'')+'>'+y+'</option>'; }).join('')+'</select> <button type="button" id="pjk-x">Tutup</button></div></div>'+
+    '<div class="hero"><small>Total pajak tercatat '+tahun+'</small><div class="v mono">'+maskOrFmt(tb+td)+'</div><div class="duo"><div><small>Dibayar sendiri</small><b class="mono">'+maskOrFmt(tb)+'</b></div><div><small>Dipotong dari dividen/bunga</small><b class="mono">'+maskOrFmt(td)+'</b></div></div></div>';
+  h += '<h3>Belum dibayar &amp; jadwal</h3><div class="box">'+(tempo.length ? tempo.map(function(x){
+    var ket = 'Tanpa jatuh tempo', late = false;
+    if(x.tgl){ var n = Math.round((new Date(x.tgl+'T00:00:00')-new Date(now+'T00:00:00'))/864e5); late = n<0; ket = fmtTglIndo(x.tgl)+' &bull; '+(n<0?'lewat '+(-n)+' hari':(n===0?'hari ini':n+' hari lagi')); }
+    return '<div class="r" style="--c:'+x.g[2]+'"><span class="dot"></span><div><b>'+escapeHtml(x.judul)+'</b><small class="'+(late?'late':'')+'">'+ket+(x.ket?' &bull; '+escapeHtml(x.ket):'')+'</small></div><strong class="mono">'+maskOrFmt(x.v)+'</strong></div>';
+  }).join('') : kosong('Tidak ada pajak yang menunggu dibayar.'))+'</div>';
+  h += '<h3>Per jenis</h3><div class="box">'+(grup.length ? grup.map(function(g){
+    var p = tb>0 ? g.v/tb*100 : 0;
+    return '<div class="r" style="--c:'+g.c+'"><span class="dot"></span><div><b>'+g.nama+'</b><small>'+g.n+' pembayaran &bull; '+Math.round(p)+'%</small><div class="bar"><span style="width:'+p.toFixed(1)+'%"></span></div></div><strong class="mono">'+maskOrFmt(g.v)+'</strong></div>';
+  }).join('') : kosong('Belum ada pembayaran pajak di '+tahun+'.'))+'</div>';
+  if(bayar.length) h += '<h3>Riwayat pembayaran</h3><div class="box">'+bayar.map(function(x){
+    return '<div class="r" style="--c:'+x.g[2]+'"><span class="dot"></span><div><b>'+escapeHtml(x.judul)+'</b><small>'+fmtTglIndo(x.tgl)+(x.rek?' &bull; '+escapeHtml(x.rek):'')+(x.ket?' &bull; '+escapeHtml(x.ket):'')+'</small></div><strong class="mono">'+maskOrFmt(x.v)+'</strong></div>';
+  }).join('')+'</div>';
+  h += '<h3>Pajak dividen &amp; bunga</h3><div class="box">'+(div.length ? Object.keys(kode).sort().map(function(k){ var o = kode[k];
+    return '<div class="r" style="--c:#FB923C"><span class="dot"></span><div><b>'+escapeHtml(k)+'</b><small>'+o.n+'x &bull; bruto '+maskOrFmt(o.bruto)+'</small></div><strong class="mono">'+maskOrFmt(o.v)+'</strong></div>'; }).join('') : kosong('Belum ada potongan pajak dividen di '+tahun+'.'))+'</div>';
+  h += '<div class="note">Yang dihitung: pengeluaran dan tagihan yang jenis, kategori, atau anak kategorinya memuat kata Pajak, PBB, PPh, PKB, BBNKB, atau BPHTB, serta potongan pada catatan dividen. PPN belanja dan pajak yang dipotong dari gaji tidak dihitung. Halaman ini rekap catatanmu, bukan perhitungan SPT.</div></div>';
+  el.innerHTML = h;
+  document.getElementById('pjk-x').onclick = function(){ el.classList.remove('show'); };
+  document.getElementById('pjk-th').onchange = function(){ PJK_TAHUN = this.value; pajakRender(); };
+}
+function pajakBuka(){
+  var el = document.getElementById('pjk');
+  if(!el){ el = document.createElement('div'); el.id = 'pjk'; document.body.appendChild(el); }
+  pajakRender(); el.classList.add('show'); el.scrollTop = 0;
+}
+</script>
+<style id="ks-rapi">
+html body #ks-breakdown > .meta{font-size:12px !important; line-height:1.6 !important; color:var(--text-2);}
+html body #ks-breakdown .ks-comp{height:14px; border-radius:99px; overflow:hidden; gap:3px; margin-top:12px;}
+html body #ks-breakdown .ks-comp-leg{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;}
+html body #ks-breakdown .ks-comp-leg > span{display:flex; align-items:center; gap:8px; margin:0; padding:9px 10px; border-radius:12px; border:1px solid var(--line); font-size:11.5px; line-height:1.35;}
+html body #ks-breakdown .ks-comp-leg i{flex:none; margin:0;}
+html body #ks-breakdown .ks-pil{border:1px solid var(--line) !important; border-radius:18px; padding:14px !important; margin:0 0 12px !important;}
+html body #ks-breakdown .ks-pil-head{display:grid !important; grid-template-columns:40px minmax(0,1fr) auto; column-gap:12px; row-gap:10px; align-items:center;}
+html body #ks-breakdown .ks-pil-ic{grid-column:1; grid-row:1; width:40px; height:40px; margin:0;}
+html body #ks-breakdown .ks-pil-t{display:contents !important;}
+html body #ks-breakdown .ks-pil-t > b{grid-column:2; grid-row:1; display:flex; flex-direction:column; align-items:flex-start; gap:5px; font-size:14px; line-height:1.3;}
+html body #ks-breakdown .ks-chip{margin:0 !important; font-size:10.5px;}
+html body #ks-breakdown .ks-pil-sc{grid-column:3; grid-row:1; text-align:right; font-size:26px; line-height:1;}
+html body #ks-breakdown .ks-pil-sc small{display:block; font-size:10.5px; margin-top:3px; color:var(--text-2);}
+html body #ks-breakdown .ks-pil-t > small{grid-column:1 / -1; grid-row:2; display:block; font-size:12px; line-height:1.6; color:var(--text-2);}
+html body #ks-breakdown .ks-bar{margin-top:14px;}
+html body #ks-breakdown .ks-pil > .meta{margin-top:12px !important; padding:10px 12px; border-radius:12px; border-left:3px solid var(--primary); background:color-mix(in srgb,var(--primary) 10%,transparent); font-size:12px !important; line-height:1.6;}
+html body #ks-breakdown .ks-pil > .meta b{font-size:13px;}
+html body #ks-breakdown .ks-rows{margin-top:10px; padding:2px 12px; border-radius:12px;}
+html body #ks-breakdown .ks-rw{display:flex; justify-content:space-between; align-items:center; gap:14px; padding:10px 0 !important; border-top:1px solid var(--line); font-size:12.5px;}
+html body #ks-breakdown .ks-rw:first-child{border-top:0;}
+html body #ks-breakdown .ks-rw > span:first-child{color:var(--text-2); flex:none; max-width:55%;}
+html body #ks-breakdown .ks-rw > span:last-child{text-align:right; min-width:0; font-size:12.5px;}
+html body #ks-breakdown .ks-pil > .ks-note{font-size:11.5px; line-height:1.6; margin-top:10px; color:var(--text-2);}
+</style>
+<style id="ra-css">
+html body .card:has(> #lp-avg-harian) > .hint{font-size:12px; line-height:1.6; padding:11px 13px; border-radius:12px; border:1px solid var(--line);}
+html body #lp-avg-harian .ra-hero{padding:18px; border-radius:20px; color:#fff; background:linear-gradient(135deg,#27345C,#4A3F73);}
+html body #lp-avg-harian .ra-hero small{font-size:11.5px; color:rgba(255,255,255,.82);}
+html body #lp-avg-harian .ra-v{font-size:29px; font-weight:800; margin:4px 0 8px; color:#fff;}
+html body #lp-avg-harian .ra-v span{font-size:13px; font-weight:600; opacity:.8;}
+html body #lp-avg-harian .ra-d{display:flex; align-items:center; gap:8px;}
+html body #lp-avg-harian .ra-d > span{background:rgba(0,0,0,.35) !important;}
+html body #lp-avg-harian .ra-p{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:12px; padding-top:12px; border-top:1px solid rgba(255,255,255,.18);}
+html body #lp-avg-harian .ra-p b{font-size:14px; color:#fff;}
+html body #lp-avg-harian .ra-duo{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;}
+html body #lp-avg-harian .ra-duo > div{padding:12px; border-radius:14px; min-width:0;}
+html body #lp-avg-harian .ra-duo .a{background:rgba(96,165,250,.15);} html body #lp-avg-harian .ra-duo .b{background:rgba(251,146,60,.15);}
+html body #lp-avg-harian .ra-duo small{display:block; font-size:11px; color:var(--text-2); margin-bottom:4px; min-height:28px;}
+html body #lp-avg-harian .ra-duo b{font-size:14px;} html body #lp-avg-harian .ra-duo b span{font-size:10.5px; color:var(--text-2);}
+html body #lp-avg-harian .ra-note{font-size:11px; line-height:1.55; color:var(--text-2); margin:10px 2px 4px;}
+html body #lp-avg-harian .stkg-head{display:flex; align-items:center; justify-content:space-between; gap:10px;}
+html body #lp-avg-harian .stkg-title{font-size:13.5px; line-height:1.35;}
+</style>
+<script id="tk-hapus-js">
+/* Catatan hapus: supaya data yang sudah dihapus tidak hidup lagi saat salinan HP digabung dengan data server */
+(function(){
+  var prev = null, prevUid = null;
+  function hash(t){ var h = 5381; for(var i=0;i<t.length;i++) h = ((h<<5)+h+t.charCodeAt(i))|0; return (h>>>0).toString(36)+'.'+t.length; }
+  function ident(x){ return x.id!=null ? 'i:'+x.id : 'h:'+hash(JSON.stringify(x)); }
+  function potret(d){
+    var m = {};
+    Object.keys(d||{}).forEach(function(k){
+      if(!Array.isArray(d[k])) return;
+      d[k].forEach(function(x){ if(x && typeof x==='object') m[k+'|'+ident(x)] = 1; });
+    });
+    return m;
+  }
+  function uid(){ return window.CURRENT_USER ? CURRENT_USER.id : null; }
+  function ingat(){ try{ prev = potret(DATA); prevUid = uid(); }catch(e){ console.error(e); } }
+  function catat(){
+    if(!prev || prevUid!==uid() || !window.CLOUD_SAFE) return;
+    var now = potret(DATA), h = DATA._hapus || {};
+    Object.keys(prev).forEach(function(k){ if(!now[k]) h[k] = Date.now(); });
+    Object.keys(now).forEach(function(k){ if(h[k]) delete h[k]; });
+    var ks = Object.keys(h);
+    if(ks.length>2000) ks.sort(function(a,b){ return h[a]-h[b]; }).slice(0, ks.length-2000).forEach(function(k){ delete h[k]; });
+    DATA._hapus = h; prev = now;
+  }
+  var simpan = saveData;
+  saveData = function(){ try{ catat(); }catch(e){ console.error(e); } return simpan.apply(this, arguments); };
+  var muat = loadDataFromCloud;
+  loadDataFromCloud = function(){ prev = null; return muat.apply(this, arguments).then(function(r){ if(r==='ok') ingat(); return r; }); };
+  var gabung = tkMergeData;
+  tkMergeData = function(srv, loc){
+    var out = gabung(srv, loc);
+    var h = Object.assign({}, (srv&&srv._hapus)||{}, (loc&&loc._hapus)||{});
+    Object.keys(out).forEach(function(k){
+      if(Array.isArray(out[k])) out[k] = out[k].filter(function(x){ return !(x && typeof x==='object' && h[k+'|'+ident(x)]); });
+    });
+    out._hapus = h;
+    setTimeout(ingat, 0);
+    return out;
+  };
+})();
+</script>
+<style id="pt-menarik">
+html body #view-patungan#view-patungan .hero-ptg, html body #view-splitbill#view-splitbill .hero-splitbill{position:relative; overflow:hidden; border-radius:20px !important; border:1px solid rgba(255,255,255,.12) !important;}
+html body #view-patungan#view-patungan .hero-ptg{background:linear-gradient(135deg,#0F766E 0%,#155E75 55%,#3730A3 100%) !important;}
+html body #view-splitbill#view-splitbill .hero-splitbill{background:linear-gradient(135deg,#9D2B5C 0%,#6D2873 55%,#3730A3 100%) !important; display:grid !important; grid-template-columns:auto 1fr; column-gap:13px; align-items:center; text-align:left; padding:16px !important;}
+html body #view-splitbill#view-splitbill .hero-splitbill .hero-ic{grid-row:1 / 3; margin:0 !important;}
+html body #view-splitbill#view-splitbill .hero-splitbill .hero-title, html body #view-splitbill#view-splitbill .hero-splitbill .hero-sub{margin:0 !important; max-width:100% !important;}
+html body #view-patungan#view-patungan .hero-ptg::after, html body #view-splitbill#view-splitbill .hero-splitbill::after{content:""; position:absolute; right:-34px; top:-42px; width:130px; height:130px; border-radius:50%; border:22px solid rgba(255,255,255,.08); pointer-events:none;}
+html body #view-patungan#view-patungan .ptg-steps > div{--c:#2DD4BF; border:1px solid color-mix(in srgb,var(--c) 40%,transparent) !important; background:linear-gradient(180deg,color-mix(in srgb,var(--c) 15%,transparent),transparent) !important;}
+html body #view-patungan#view-patungan .ptg-steps > div:nth-child(2){--c:#A78BFA;}
+html body #view-patungan#view-patungan .ptg-steps > div:nth-child(3){--c:#FBBF24;}
+html body #view-patungan#view-patungan .ptg-steps > div b{background:var(--c) !important; color:#10151A !important; box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 18%,transparent);}
+html body #view-splitbill#view-splitbill .card > .field{--c:#2DD4BF;}
+html body #view-splitbill#view-splitbill .card > .field:nth-of-type(2){--c:#A78BFA;}
+html body #view-splitbill#view-splitbill .card > .field:nth-of-type(3){--c:#F472B6;}
+html body #view-splitbill#view-splitbill .card > .field:nth-of-type(4){--c:#60A5FA;}
+html body #view-splitbill#view-splitbill .card > .field:nth-of-type(5){--c:#FBBF24;}
+html body #view-splitbill#view-splitbill .card > .field > label::before{content:""; display:inline-block; width:8px; height:8px; border-radius:3px; background:var(--c); margin-right:7px; flex-shrink:0;}
+html body #view-splitbill#view-splitbill .card > .field > label > span:first-child{margin-right:auto;}
+html body #view-splitbill#view-splitbill .card > .field > input, html body #view-splitbill#view-splitbill .card > .field > select{border:1px solid color-mix(in srgb,var(--c) 38%,transparent) !important;}
+html body #view-splitbill#view-splitbill #sb-total{font-size:21px !important; font-weight:800;}
+html body #view-splitbill#view-splitbill #sb-tambah-peserta{padding:5px 11px; border-radius:99px; background:rgba(45,212,191,.14); border:1px solid rgba(45,212,191,.4);}
+html body #view-splitbill#view-splitbill .sb-summary-card{display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:0 !important; background:none !important; border:0 !important; box-shadow:none !important;}
+html body #view-splitbill#view-splitbill .sb-summary-card::before, html body #view-splitbill#view-splitbill .sb-summary-card::after{display:none !important;}
+html body #view-splitbill#view-splitbill .sb-summary-card .budget-row-top{--c:#2DD4BF; display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between; gap:6px; margin:0 !important; padding:11px 12px; border-radius:14px; background:color-mix(in srgb,var(--c) 13%,transparent); border:1px solid color-mix(in srgb,var(--c) 40%,transparent);}
+html body #view-splitbill#view-splitbill .sb-summary-card .budget-row-top:nth-child(2){--c:#FBBF24;}
+html body #view-splitbill#view-splitbill .sb-summary-card .val{font-size:17px; font-weight:800; color:var(--c);}
+html[data-theme="light"] body #view-splitbill .sb-summary-card .val{color:var(--text) !important;}
+
+html body #view-patungan#view-patungan .ptg-chips .ptg-chip:nth-child(1){border:1px solid #2DD4BF88 !important; background:#2DD4BF1F !important;}
+html body #view-patungan#view-patungan .ptg-chips .ptg-chip:nth-child(2){border:1px solid #A78BFA88 !important; background:#A78BFA1F !important;}
+html body #view-patungan#view-patungan .ptg-chips .ptg-chip:nth-child(3){border:1px solid #FBBF2488 !important; background:#FBBF241F !important;}
+html body #view-patungan#view-patungan .ptg-seg button.on{background:linear-gradient(135deg,#2DD4BF,#60A5FA) !important; color:#07201D !important;}
+html body #view-patungan#view-patungan#view-patungan#view-patungan#view-patungan#view-patungan .hero-ptg.hero-ptg.hero-card{background:linear-gradient(135deg,#0F766E 0%,#155E75 55%,#3730A3 100%) !important; background-image:linear-gradient(135deg,#0F766E 0%,#155E75 55%,#3730A3 100%) !important;}
+html body #view-splitbill#view-splitbill#view-splitbill#view-splitbill#view-splitbill#view-splitbill .hero-splitbill.hero-splitbill.hero-card{background:linear-gradient(135deg,#9D2B5C 0%,#6D2873 55%,#3730A3 100%) !important; background-image:linear-gradient(135deg,#9D2B5C 0%,#6D2873 55%,#3730A3 100%) !important;}
+
+/* ===== Login Microsoft + Nomor HP ===== */
+#auth-inner .wz-row2{display:flex; gap:10px; margin:10px 0;}
+#auth-inner .wz-row2 .wz-pill{flex:1; min-width:0; margin:0; padding-left:10px; padding-right:10px; white-space:nowrap;}
+#auth-inner .wz-row2 .wz-pill svg{width:20px; height:20px; flex:none;}
+#auth-recaptcha{position:fixed; left:0; bottom:0; z-index:1;}
 </style>
 </body>
 </html>
