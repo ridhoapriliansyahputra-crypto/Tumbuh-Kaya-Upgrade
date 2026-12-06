@@ -3263,6 +3263,7 @@ html[data-layout="desktop"] #view-keluar #pg-split-rows .split-row > .split-sub-
         <button type="button" class="lp-tab active" data-lptab="analisis">Analisis</button>
         <button type="button" class="lp-tab" data-lptab="rata">Rata-rata Harian</button>
         <button type="button" class="lp-tab" data-lptab="kalk">Kalkulator</button>
+        <button type="button" class="lp-tab" data-lptab="export">Export PDF</button>
       </div>
     </div>
 
@@ -3298,11 +3299,14 @@ html[data-layout="desktop"] #view-keluar #pg-split-rows .split-row > .split-sub-
     </div>
     </div>
 
-    <div class="card">
-      <h3><span class="dot"></span>Export Laporan Keuangan (PDF)</h3>
-      <div class="field"><label>Dari Tanggal</label><input type="date" id="exp-dari"></div>
-      <div class="field"><label>Sampai Tanggal</label><input type="date" id="exp-sampai"></div>
-      <div style="display:flex; gap:8px; margin-bottom:12px;">
+    
+
+    <div class="lp-pane" id="lp-pane-export">
+    <div class="card" id="exp-card">
+      <div class="ex-hero"><span class="ex-doc" aria-hidden="true">PDF</span><div><h3>Export Laporan Keuangan (PDF)</h3><p>Pilih periode dan isi laporan, lalu unduh.</p></div></div>
+      <div class="ex-tgl"><div class="field"><label>Dari Tanggal</label><input type="date" id="exp-dari"></div>
+      <div class="field"><label>Sampai Tanggal</label><input type="date" id="exp-sampai"></div></div>
+      <div class="ex-cepat" style="display:flex; gap:8px; margin-bottom:12px;">
         <button type="button" class="btn ghost" id="exp-quick-bulan" style="margin-top:0; padding:9px; font-size:12.5px;">Bulan Ini</button>
         <button type="button" class="btn ghost" id="exp-quick-tahun" style="margin-top:0; padding:9px; font-size:12.5px;">Tahun Ini</button>
       </div>
@@ -3313,12 +3317,13 @@ html[data-layout="desktop"] #view-keluar #pg-split-rows .split-row > .split-sub-
             <option value="ringkas">Ringkas (1–2 halaman)</option>
           </select>
         </div>
-        <label style="display:flex; gap:8px; align-items:center; margin:-4px 0 12px; font-size:13px;"><input type="checkbox" id="exp-anon"> Samarkan nama orang (hutang, piutang, titipan, target)</label>
+        <label class="ex-anon" style="display:flex; gap:10px; align-items:center; margin:-4px 0 12px; font-size:13px;"><input type="checkbox" id="exp-anon"> Samarkan nama orang (hutang, piutang, titipan, target)</label>
       </div>
       <div style="display:flex; gap:8px;">
         <button class="btn" id="btn-export-pdf" style="flex:1; display:flex;align-items:center;justify-content:center;gap:8px;"><span data-icon="fileText"></span>PDF</button>
         <button class="btn ghost" id="btn-export-csv" style="flex:1; display:flex;align-items:center;justify-content:center;gap:8px;"><span data-icon="download"></span>CSV / Excel</button>
       </div>
+    </div>
     </div>
 
     <div class="card" style="padding:4px 16px;">
@@ -3437,6 +3442,11 @@ html[data-layout="desktop"] #view-keluar #pg-split-rows .split-row > .split-sub-
       </div>
       </div>
     </details>
+    <details class="card set-acc" data-sec="notif">
+      <summary><span class="sa-ic" data-icon="calendar"></span><span class="sa-tx"><span class="sa-t">Notifikasi &amp; Pengingat</span><span class="sa-s">Infaq, jatuh tempo, pendapatan pasif</span></span><span class="sa-chev" data-icon="chevronRight"></span></summary>
+      <div class="sa-body" id="set-notif-body"></div>
+    </details>
+
     <details class="card set-acc" data-sec="data">
       <summary><span class="sa-ic" data-icon="download"></span><span class="sa-tx"><span class="sa-t">Data &amp; Cadangan</span><span class="sa-s">Cadangan, arsip, sampah, cek akurasi</span></span><span class="sa-chev" data-icon="chevronRight"></span></summary>
       <div class="sa-body menu-body">
@@ -15351,6 +15361,7 @@ function renderInsight(currentTotal, opt){
     else if(diff < 0){ st = 'down'; msg = L('Mantap, kamu lebih hemat dari periode yang sama bulan lalu 👍', 'Nice, you are spending less than the same period last month 👍'); }
     else { st = 'up'; msg = L('Pengeluaran naik dibanding periode yang sama bulan lalu. Yuk cek lagi pos terbesarnya.', 'Spending is up versus the same period last month. Take another look at the biggest category.'); }
   }
+  if(st==='empty'){ el.innerHTML = insightMulaiHtml(); card.style.display = ''; return; }
   var cls = {empty:'ins-neutral', nodata:'ins-neutral', flat:'ins-flat', down:'ins-down', up:'ins-up'}[st];
   var ico = (st==='up') ? ICONS.trendUp : (st==='down') ? ICONS.trendDown : (st==='flat') ? ICONS.activity : ICONS.sparkles;
   var chip = {up:L('Naik','Up'), down:L('Hemat','Saving'), flat:L('Stabil','Steady'), nodata:L('Berjalan','So far'), empty:L('Kosong','Empty')}[st];
@@ -15432,6 +15443,18 @@ function renderInsight(currentTotal, opt){
   h += '<div class="ins-msg">'+msg+'</div></div>';
   el.innerHTML = h;
   card.style.display = '';
+}
+/* Belum ada pengeluaran sama sekali: ajak mulai, bukan kotak kosong */
+function insightMulaiHtml(){
+  function aksi(goto, ico, judul, ket, c){
+    return '<div class="im-aksi" data-goto="'+goto+'" role="button" tabindex="0" style="--c:'+c+';"><span class="im-ic">'+(ICONS[ico]||ICONS.sparkles)+'</span><span class="im-tx"><b>'+judul+'</b><small>'+ket+'</small></span><span class="im-go">\u203a</span></div>';
+  }
+  return '<div class="im"><div class="im-hero"><div class="im-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>'+
+    '<div><div class="im-t">'+L('Yuk mulai bulan ini','Start this month')+'</div><div class="im-s">'+L('Catat transaksi pertamamu, lalu perbandingan dan pos terbesar muncul di sini.','Log your first transaction to see comparisons and top categories here.')+'</div></div></div>'+
+    aksi('keluar','trendDown',L('Catat pengeluaran','Log an expense'),L('Mulai membaca pola belanjamu','Start seeing your spending pattern'),'#FB7185')+
+    aksi('masuk','trendUp',L('Catat pemasukan','Log income'),L('Gaji dan uang masuk lainnya','Salary and other income'),'#34D399')+
+    aksi('atur-budget','activity',L('Atur budget','Set a budget'),L('Pasang batas belanja bulanan','Set a monthly spending limit'),'#FBBF24')+
+    '</div>';
 }
 /* n pos pengeluaran terbesar bulan berjalan */
 function insightTopList(y, m, n){
@@ -15832,19 +15855,24 @@ function rcLipatInit(){
   if(cBuat){ cBuat.classList.add('rc-buat'); lipat(cBuat, '+ Buat transaksi berulang', false, false); }
   if(cList){ lipat(cList, 'Transaksi berulang', true, true); }
   if(cInf || cTmp){
-    var grp = document.createElement('div'); grp.className = 'card rc-group';
-    grp.innerHTML = '<div class="rc-gt">Pengingat</div>';
+    var grp = document.createElement('div');
+    grp.className = 'rc-notif';
     if(cInf){ cInf.classList.remove('card'); cInf.classList.add('rc-sub'); lipat(cInf, 'Pengingat infaq', false, false); grp.appendChild(cInf); }
     if(cTmp){ cTmp.classList.remove('card'); cTmp.classList.add('rc-sub'); lipat(cTmp, 'Jatuh tempo &amp; pendapatan pasif', false, false); grp.appendChild(cTmp); }
     if(cBuat) main.appendChild(cBuat);
     if(cList) main.appendChild(cList);
-    main.appendChild(grp);
+    (document.getElementById('set-notif-body') || main).appendChild(grp);
   }
   rcRingkasan();
 }
 if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded', rcLipatInit); } else { rcLipatInit(); }
-document.addEventListener('click', function(e){ if(e.target && e.target.closest && e.target.closest('#view-recurring')) setTimeout(rcRingkasan, 300); });
+document.addEventListener('click', function(e){ if(e.target && e.target.closest && e.target.closest('#view-recurring, #set-notif-body')) setTimeout(rcRingkasan, 300); });
 setInterval(function(){ var v = document.getElementById('view-recurring'); if(v && v.classList.contains('active')) rcRingkasan(); }, 1500);
+/* Pengaturan notifikasi ada di menu Atur: isi formnya tiap bagian itu dibuka */
+document.addEventListener('toggle', function(e){
+  var d = e.target;
+  if(d && d.getAttribute && d.getAttribute('data-sec')==='notif' && d.open){ try{ infaqFormIsi(); rcRingkasan(); }catch(err){ console.error(err); } }
+}, true);
 function infaqJadwalPayload(){
   var c = infaqCfg();
   return { aktif:!!c.aktif, frek:c.frek, hari:c.hari, tgl:c.tgl, jam:c.jam };
@@ -25259,6 +25287,7 @@ function setLaporanTab(t){
   document.getElementById('lp-pane-analisis').classList.toggle('active', t==='analisis');
   document.getElementById('lp-pane-rata').classList.toggle('active', t==='rata');
   document.getElementById('lp-pane-kalk').classList.toggle('active', t==='kalk');
+  document.getElementById('lp-pane-export').classList.toggle('active', t==='export');
   if(t==='kalk'){ try{ kkRender(); }catch(e){ console.error(e); } }
 }
 function renderLaporan(){
@@ -37357,6 +37386,181 @@ html body #view-splitbill#view-splitbill#view-splitbill#view-splitbill#view-spli
 #auth-inner .wz-row2 .wz-pill{flex:1; min-width:0; margin:0; padding-left:10px; padding-right:10px; white-space:nowrap;}
 #auth-inner .wz-row2 .wz-pill svg{width:20px; height:20px; flex:none;}
 #auth-recaptcha{position:fixed; left:0; bottom:0; z-index:1;}
+</style>
+<style id="notif-set-css">
+#set-notif-body .rc-sub:first-child{border-top:0;}
+#set-notif-body .rc-sub{box-shadow:none; background:none;}
+html body #view-pengaturan#view-pengaturan#view-pengaturan#view-pengaturan#view-pengaturan details.set-acc[data-sec="notif"]{--ac:#34D399;}
+</style>
+<style id="rs-menarik">
+html body #rek-modal-ov#rek-modal-ov.rs .modal-box{border-radius:26px !important; border:1px solid rgba(45,212,191,.35) !important;}
+html body #rek-modal-ov#rek-modal-ov.rs .rs-head{position:relative; overflow:hidden; text-align:center; padding:20px 20px 17px; background:linear-gradient(135deg,#0F766E 0%,#155E75 55%,#3730A3 100%); color:#fff; flex-shrink:0;}
+html body #rek-modal-ov#rek-modal-ov.rs .rs-head::before, html body #rek-modal-ov#rek-modal-ov.rs .rs-head::after{content:""; position:absolute; border-radius:50%; border:20px solid rgba(255,255,255,.08); pointer-events:none;}
+html body #rek-modal-ov#rek-modal-ov.rs .rs-head::before{width:90px; height:90px; left:-46px; bottom:-52px;}
+html body #rek-modal-ov#rek-modal-ov.rs .rs-head::after{width:120px; height:120px; right:-44px; top:-54px;}
+html body #rek-modal-ov#rek-modal-ov.rs .rs-head > div{color:#fff !important;}
+html body #rek-modal-ov#rek-modal-ov.rs .rs-head .rs-ico{margin:0 auto 10px; width:54px; height:54px; border-radius:18px; font-size:28px; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.28);}
+html body #rek-modal-ov#rek-modal-ov.rs .rs-body{padding:2px 18px 12px; min-height:0;}
+html body #rek-modal-ov#rek-modal-ov.rs .rs-grp{--c:#2DD4BF; display:flex; align-items:center; gap:8px; color:var(--c); margin:15px 0 9px;}
+html body #rek-modal-ov#rek-modal-ov.rs .rs-grp::before{content:""; width:8px; height:8px; border-radius:3px; background:var(--c);}
+html body #rek-modal-ov#rek-modal-ov.rs .rs-grp::after{content:""; flex:1; height:1px; background:linear-gradient(90deg,color-mix(in srgb,var(--c) 45%,transparent),transparent);}
+html body #rek-modal-ov#rek-modal-ov.rs .rs-chip span{border:1.5px solid color-mix(in srgb,var(--c,#2DD4BF) 40%,transparent); background:color-mix(in srgb,var(--c,#2DD4BF) 10%,transparent); color:var(--text);}
+html body #rek-modal-ov#rek-modal-ov.rs .rs-chip input:checked + span{background:var(--c,#2DD4BF); border-color:var(--c,#2DD4BF); color:#0B1214; box-shadow:0 5px 14px -6px var(--c,#2DD4BF);}
+html body #rek-modal-ov#rek-modal-ov.rs .rs-chip input:checked + span::before{content:"\2713\00a0\00a0"; font-weight:900;}
+html body #rek-modal-ov#rek-modal-ov.rs .rs-body > :nth-child(1), html body #rek-modal-ov#rek-modal-ov.rs .rs-body > :nth-child(2){--c:#34D399;}
+html body #rek-modal-ov#rek-modal-ov.rs .rs-body > :nth-child(3), html body #rek-modal-ov#rek-modal-ov.rs .rs-body > :nth-child(4){--c:#60A5FA;}
+html body #rek-modal-ov#rek-modal-ov.rs .rs-body > :nth-child(5), html body #rek-modal-ov#rek-modal-ov.rs .rs-body > :nth-child(6){--c:#A78BFA;}
+html body #rek-modal-ov#rek-modal-ov.rs .rs-body > :nth-child(7), html body #rek-modal-ov#rek-modal-ov.rs .rs-body > :nth-child(8){--c:#FBBF24;}
+html body #rek-modal-ov#rek-modal-ov.rs .rs-body > :nth-child(9), html body #rek-modal-ov#rek-modal-ov.rs .rs-body > :nth-child(10){--c:#F472B6;}
+html body #rek-modal-ov#rek-modal-ov.rs .rs-count{width:max-content; margin:0 auto 10px; padding:4px 13px; border-radius:99px; background:rgba(45,212,191,.14); border:1px solid rgba(45,212,191,.35); color:var(--text);}
+html body #rek-modal-ov#rek-modal-ov.rs #rek-setup-ok{background:linear-gradient(135deg,#2DD4BF,#60A5FA) !important; color:#07201D !important; border:0 !important;}
+html[data-theme="light"] body #rek-modal-ov.rs .rs-grp{color:var(--text);}
+</style>
+<style id="im-css">
+.im{display:flex; flex-direction:column; gap:8px;}
+.im-hero{display:flex; align-items:center; gap:14px; padding:15px; border-radius:18px; background:linear-gradient(135deg,#4C1D95,#3730A3 55%,#155E75); color:#fff;}
+.im-hero .im-t{font-size:17px; font-weight:800; line-height:1.25; color:#fff;}
+.im-hero .im-s{font-size:12px; line-height:1.45; margin-top:4px; color:rgba(255,255,255,.85);}
+.im-bars{display:flex; align-items:flex-end; gap:4px; height:46px; flex-shrink:0;}
+.im-bars i{width:7px; border-radius:4px; background:#A78BFA; height:35%;}
+.im-bars i:nth-child(2){height:58%; background:#60A5FA;}
+.im-bars i:nth-child(3){height:46%; background:#2DD4BF;}
+.im-bars i:nth-child(4){height:76%; background:#34D399;}
+.im-bars i:nth-child(5){height:100%; background:#FBBF24;}
+.im-aksi{display:flex; align-items:center; gap:11px; padding:10px 12px; border-radius:14px; cursor:pointer; background:color-mix(in srgb,var(--c) 11%,transparent); border:1px solid color-mix(in srgb,var(--c) 35%,transparent);}
+.im-aksi:active{transform:scale(.98);}
+.im-ic{width:34px; height:34px; border-radius:11px; display:flex; align-items:center; justify-content:center; background:var(--c); color:#0B1214; flex-shrink:0;}
+.im-ic svg{width:18px; height:18px;}
+.im-tx{flex:1; min-width:0;}
+.im-tx b{display:block; font-size:13.5px; color:var(--text);}
+.im-tx small{display:block; font-size:11.5px; color:var(--text-2); margin-top:1px;}
+.im-go{font-size:22px; font-weight:800; color:var(--c);}
+</style>
+<style id="ex-css">
+#view-laporan .lp-tabs .lp-tab{padding-left:3px; padding-right:3px; font-size:11.5px; white-space:normal; line-height:1.2; flex:1 1 0; min-width:0;}
+html body #view-laporan#view-laporan #exp-card .ex-hero{display:flex; align-items:center; gap:13px; padding:15px; margin-bottom:14px; border-radius:18px; background:linear-gradient(135deg,#9F1D35,#6D2873 55%,#3730A3); color:#fff;}
+html body #view-laporan#view-laporan #exp-card .ex-hero h3{margin:0 !important; color:#fff !important; font-size:15.5px; line-height:1.3; display:block;}
+html body #view-laporan#view-laporan #exp-card .ex-hero p{margin:4px 0 0; font-size:12px; color:rgba(255,255,255,.85); line-height:1.4;}
+html body #view-laporan#view-laporan #exp-card .ex-doc{width:46px; height:56px; flex-shrink:0; border-radius:8px 16px 8px 8px; background:#fff; color:#B4233F; display:flex; align-items:flex-end; justify-content:center; padding-bottom:9px; font-size:12.5px; font-weight:900;}
+html body #view-laporan#view-laporan #exp-card .ex-tgl{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+html body #view-laporan#view-laporan #exp-card .ex-tgl .field{min-width:0;}
+html body #view-laporan#view-laporan #exp-card .ex-tgl input{width:100%; min-width:0; padding-left:10px !important; padding-right:6px !important; font-size:13px !important; border:1px solid rgba(96,165,250,.45) !important;}
+html body #view-laporan#view-laporan#view-laporan#view-laporan#view-laporan#view-laporan #exp-card #exp-quick-bulan#exp-quick-bulan.btn{color:var(--text) !important; background:rgba(45,212,191,.13) !important; border:1px solid rgba(45,212,191,.5) !important; border-radius:99px !important;}
+html body #view-laporan#view-laporan#view-laporan#view-laporan#view-laporan#view-laporan #exp-card #exp-quick-tahun#exp-quick-tahun.btn{color:var(--text) !important; background:rgba(167,139,250,.14) !important; border:1px solid rgba(167,139,250,.55) !important; border-radius:99px !important;}
+html body #view-laporan#view-laporan #exp-card #exp-mode{border:1px solid rgba(251,191,36,.45) !important;}
+html body #view-laporan#view-laporan #exp-card .ex-anon{padding:11px 12px; margin-top:0 !important; border-radius:13px; border:1px dashed rgba(244,114,182,.55); background:rgba(244,114,182,.09);}
+html body #view-laporan#view-laporan #exp-card #exp-anon{width:18px; height:18px; flex-shrink:0; accent-color:#F472B6;}
+html body #view-laporan#view-laporan#view-laporan#view-laporan#view-laporan#view-laporan #exp-card #btn-export-pdf#btn-export-pdf.btn{background:linear-gradient(135deg,#E11D48,#7C3AED) !important; color:#fff !important; border:0 !important;}
+html body #view-laporan#view-laporan#view-laporan#view-laporan#view-laporan#view-laporan #exp-card #btn-export-csv#btn-export-csv.btn{background:rgba(52,211,153,.13) !important; color:var(--text) !important; border:1px solid rgba(52,211,153,.55) !important;}
+html body #view-laporan #exp-card #btn-export-pdf [data-icon] svg{color:#fff !important; stroke:#fff;}
+html body #view-laporan#view-laporan#view-laporan#view-laporan#view-laporan#view-laporan #btn-export-pdf#btn-export-pdf [data-icon], html body #view-laporan#view-laporan#view-laporan#view-laporan#view-laporan#view-laporan #btn-export-pdf#btn-export-pdf [data-icon] *{color:#fff !important; opacity:1 !important; background:transparent !important;}
+html body #view-laporan#view-laporan#view-laporan#view-laporan#view-laporan#view-laporan #btn-export-pdf#btn-export-pdf svg{stroke:#fff !important;}
+html body #view-laporan#view-laporan#view-laporan#view-laporan#view-laporan#view-laporan #btn-export-csv#btn-export-csv [data-icon], html body #view-laporan#view-laporan#view-laporan#view-laporan#view-laporan#view-laporan #btn-export-csv#btn-export-csv [data-icon] *{color:#34D399 !important; opacity:1 !important; background:transparent !important;}
+html body #view-laporan#view-laporan#view-laporan#view-laporan#view-laporan#view-laporan #btn-export-csv#btn-export-csv svg{stroke:#34D399 !important;}
+</style>
+<style id="catat-menarik">
+html body #view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk main > .section-title{position:relative; overflow:hidden; color:#fff !important; background:linear-gradient(135deg,#065F46 0%,#0F766E 55%,#155E75 100%) !important; border:1px solid rgba(255,255,255,.14) !important; border-radius:20px !important; padding:16px !important;}
+html body #view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk main > .section-title::after{content:""; position:absolute; right:-30px; top:-48px; width:120px; height:120px; border-radius:50%; border:20px solid rgba(255,255,255,.09); pointer-events:none;}
+html body #view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk main > .section-title > [data-icon]:first-child{background:#fff !important; border-radius:14px !important; width:42px; height:42px; display:flex; align-items:center; justify-content:center;}
+html body #view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk main > .section-title > [data-icon]:first-child svg{color:#34D399 !important; stroke:#34D399 !important; width:23px; height:23px;}
+html body #view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk .card:has(input[type=date]){border-top:3px solid #34D399 !important;}
+html body #view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk .card .field{--c:#34D399;}
+html body #view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk .card .field:nth-of-type(5n+2){--c:#A78BFA;}
+html body #view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk .card .field:nth-of-type(5n+3){--c:#FBBF24;}
+html body #view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk .card .field:nth-of-type(5n+4){--c:#2DD4BF;}
+html body #view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk .card .field:nth-of-type(5n){--c:#F472B6;}
+html body #view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk .card .field > label::before{content:""; display:inline-block; width:8px; height:8px; border-radius:3px; background:var(--c); margin-right:8px; flex-shrink:0;}
+html body #view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk .card .field > label > span:first-child{margin-right:auto;}
+html body #view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk .card .field > input:not([type=checkbox]):not([type=radio]):not([type=file]), html body #view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk .card .field > select, html body #view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk .card .field > textarea{border:1.5px solid color-mix(in srgb,var(--c) 38%,transparent) !important; background-color:color-mix(in srgb,var(--c) 7%,var(--input-bg)) !important;}
+html body #view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk .card .field > input:focus, html body #view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk .card .field > select:focus{border-color:var(--c) !important; box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 22%,transparent) !important;}
+html body #view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk .card .field > input.money-input{font-size:21px !important; font-weight:800;}
+html body #view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk .toggle-row .toggle{display:flex; align-items:center; justify-content:center; text-align:center; border:1.5px solid color-mix(in srgb,#34D399 40%,transparent) !important; background:color-mix(in srgb,#34D399 8%,transparent) !important; color:var(--text) !important;}
+html body #view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk .toggle-row .toggle.active{background:#34D399 !important; border-color:#34D399 !important; color:#0B1214 !important; box-shadow:0 6px 16px -8px #34D399;}
+html body #view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk .card > .btn:not(.ghost):not(.danger), html body #view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk .card button.btn[id^="btn-"]:not(.ghost):not(.danger){background:linear-gradient(135deg,#065F46 0%,#0F766E 55%,#155E75 100%) !important; color:#fff !important; border:1px solid rgba(255,255,255,.14) !important;}
+html body #view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar main > .section-title{position:relative; overflow:hidden; color:#fff !important; background:linear-gradient(135deg,#9F1239 0%,#86194F 55%,#4C1D95 100%) !important; border:1px solid rgba(255,255,255,.14) !important; border-radius:20px !important; padding:16px !important;}
+html body #view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar main > .section-title::after{content:""; position:absolute; right:-30px; top:-48px; width:120px; height:120px; border-radius:50%; border:20px solid rgba(255,255,255,.09); pointer-events:none;}
+html body #view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar main > .section-title > [data-icon]:first-child{background:#fff !important; border-radius:14px !important; width:42px; height:42px; display:flex; align-items:center; justify-content:center;}
+html body #view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar main > .section-title > [data-icon]:first-child svg{color:#FB7185 !important; stroke:#FB7185 !important; width:23px; height:23px;}
+html body #view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar .card:has(input[type=date]){border-top:3px solid #FB7185 !important;}
+html body #view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar .card .field{--c:#FB7185;}
+html body #view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar .card .field:nth-of-type(5n+2){--c:#A78BFA;}
+html body #view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar .card .field:nth-of-type(5n+3){--c:#FBBF24;}
+html body #view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar .card .field:nth-of-type(5n+4){--c:#2DD4BF;}
+html body #view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar .card .field:nth-of-type(5n){--c:#F472B6;}
+html body #view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar .card .field > label::before{content:""; display:inline-block; width:8px; height:8px; border-radius:3px; background:var(--c); margin-right:8px; flex-shrink:0;}
+html body #view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar .card .field > label > span:first-child{margin-right:auto;}
+html body #view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar .card .field > input:not([type=checkbox]):not([type=radio]):not([type=file]), html body #view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar .card .field > select, html body #view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar .card .field > textarea{border:1.5px solid color-mix(in srgb,var(--c) 38%,transparent) !important; background-color:color-mix(in srgb,var(--c) 7%,var(--input-bg)) !important;}
+html body #view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar .card .field > input:focus, html body #view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar .card .field > select:focus{border-color:var(--c) !important; box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 22%,transparent) !important;}
+html body #view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar .card .field > input.money-input{font-size:21px !important; font-weight:800;}
+html body #view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar .toggle-row .toggle{display:flex; align-items:center; justify-content:center; text-align:center; border:1.5px solid color-mix(in srgb,#FB7185 40%,transparent) !important; background:color-mix(in srgb,#FB7185 8%,transparent) !important; color:var(--text) !important;}
+html body #view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar .toggle-row .toggle.active{background:#FB7185 !important; border-color:#FB7185 !important; color:#0B1214 !important; box-shadow:0 6px 16px -8px #FB7185;}
+html body #view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar .card > .btn:not(.ghost):not(.danger), html body #view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar .card button.btn[id^="btn-"]:not(.ghost):not(.danger){background:linear-gradient(135deg,#9F1239 0%,#86194F 55%,#4C1D95 100%) !important; color:#fff !important; border:1px solid rgba(255,255,255,.14) !important;}
+html body #view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer main > .section-title{position:relative; overflow:hidden; color:#fff !important; background:linear-gradient(135deg,#1E40AF 0%,#3730A3 55%,#5B21B6 100%) !important; border:1px solid rgba(255,255,255,.14) !important; border-radius:20px !important; padding:16px !important;}
+html body #view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer main > .section-title::after{content:""; position:absolute; right:-30px; top:-48px; width:120px; height:120px; border-radius:50%; border:20px solid rgba(255,255,255,.09); pointer-events:none;}
+html body #view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer main > .section-title > [data-icon]:first-child{background:#fff !important; border-radius:14px !important; width:42px; height:42px; display:flex; align-items:center; justify-content:center;}
+html body #view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer main > .section-title > [data-icon]:first-child svg{color:#60A5FA !important; stroke:#60A5FA !important; width:23px; height:23px;}
+html body #view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer .card:has(input[type=date]){border-top:3px solid #60A5FA !important;}
+html body #view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer .card .field{--c:#60A5FA;}
+html body #view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer .card .field:nth-of-type(5n+2){--c:#A78BFA;}
+html body #view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer .card .field:nth-of-type(5n+3){--c:#FBBF24;}
+html body #view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer .card .field:nth-of-type(5n+4){--c:#2DD4BF;}
+html body #view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer .card .field:nth-of-type(5n){--c:#F472B6;}
+html body #view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer .card .field > label::before{content:""; display:inline-block; width:8px; height:8px; border-radius:3px; background:var(--c); margin-right:8px; flex-shrink:0;}
+html body #view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer .card .field > label > span:first-child{margin-right:auto;}
+html body #view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer .card .field > input:not([type=checkbox]):not([type=radio]):not([type=file]), html body #view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer .card .field > select, html body #view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer .card .field > textarea{border:1.5px solid color-mix(in srgb,var(--c) 38%,transparent) !important; background-color:color-mix(in srgb,var(--c) 7%,var(--input-bg)) !important;}
+html body #view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer .card .field > input:focus, html body #view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer .card .field > select:focus{border-color:var(--c) !important; box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 22%,transparent) !important;}
+html body #view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer .card .field > input.money-input{font-size:21px !important; font-weight:800;}
+html body #view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer .toggle-row .toggle{display:flex; align-items:center; justify-content:center; text-align:center; border:1.5px solid color-mix(in srgb,#60A5FA 40%,transparent) !important; background:color-mix(in srgb,#60A5FA 8%,transparent) !important; color:var(--text) !important;}
+html body #view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer .toggle-row .toggle.active{background:#60A5FA !important; border-color:#60A5FA !important; color:#0B1214 !important; box-shadow:0 6px 16px -8px #60A5FA;}
+html body #view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer .card > .btn:not(.ghost):not(.danger), html body #view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer .card button.btn[id^="btn-"]:not(.ghost):not(.danger){background:linear-gradient(135deg,#1E40AF 0%,#3730A3 55%,#5B21B6 100%) !important; color:#fff !important; border:1px solid rgba(255,255,255,.14) !important;}
+html body #view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk main > .section-title.section-title.section-title{background:linear-gradient(135deg,#065F46 0%,#0F766E 55%,#155E75 100%) !important; background-image:linear-gradient(135deg,#065F46 0%,#0F766E 55%,#155E75 100%) !important; color:#fff !important;}
+html body #view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk main > .section-title > [data-icon]:first-child{background:#fff !important; background-image:none !important;}
+html body #view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk#view-masuk main > .section-title > [data-icon]:first-child svg{color:#34D399 !important; stroke:#34D399 !important;}
+html body #view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar main > .section-title.section-title.section-title{background:linear-gradient(135deg,#9F1239 0%,#86194F 55%,#4C1D95 100%) !important; background-image:linear-gradient(135deg,#9F1239 0%,#86194F 55%,#4C1D95 100%) !important; color:#fff !important;}
+html body #view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar main > .section-title > [data-icon]:first-child{background:#fff !important; background-image:none !important;}
+html body #view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar#view-keluar main > .section-title > [data-icon]:first-child svg{color:#FB7185 !important; stroke:#FB7185 !important;}
+html body #view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer main > .section-title.section-title.section-title{background:linear-gradient(135deg,#1E40AF 0%,#3730A3 55%,#5B21B6 100%) !important; background-image:linear-gradient(135deg,#1E40AF 0%,#3730A3 55%,#5B21B6 100%) !important; color:#fff !important;}
+html body #view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer main > .section-title > [data-icon]:first-child{background:#fff !important; background-image:none !important;}
+html body #view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer#view-transfer main > .section-title > [data-icon]:first-child svg{color:#60A5FA !important; stroke:#60A5FA !important;}
+</style>
+<style id="sk-menarik">
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-sum .sr-s{border:1px solid rgba(45,212,191,.45) !important; background:linear-gradient(135deg,#0F766E,#155E75 55%,#3730A3) !important; border-radius:18px !important;}
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-sum .sr-s:nth-child(n+2){background:linear-gradient(135deg,rgba(167,139,250,.24),rgba(96,165,250,.12)) !important; border-color:rgba(167,139,250,.45) !important;}
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-sum .sr-s:first-child span, html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-sum .sr-s:first-child b{color:#fff !important;}
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-chips:not(.sr-view) .sr-chip{--c:#60A5FA; border:1.5px solid color-mix(in srgb,var(--c) 45%,transparent) !important; background:color-mix(in srgb,var(--c) 11%,transparent) !important; color:var(--text) !important;}
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-chips:not(.sr-view) .sr-chip:nth-child(5n+2){--c:#A78BFA;}
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-chips:not(.sr-view) .sr-chip:nth-child(5n+3){--c:#34D399;}
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-chips:not(.sr-view) .sr-chip:nth-child(5n+4){--c:#FBBF24;}
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-chips:not(.sr-view) .sr-chip:nth-child(5n){--c:#F472B6;}
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-chips:not(.sr-view) .sr-chip.on{background:var(--c) !important; border-color:var(--c) !important; color:#0B1214 !important; box-shadow:0 6px 16px -8px var(--c);}
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-chips.sr-view{display:grid !important; grid-template-columns:1fr 1fr; gap:4px; padding:4px; border-radius:99px; background:var(--input-bg); border:1px solid var(--line);}
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-chips.sr-view .sr-chip{justify-content:center; text-align:center; margin:0 !important; border:0 !important; background:transparent !important; color:var(--text-2) !important;}
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-chips.sr-view .sr-chip.on{background:linear-gradient(135deg,#2DD4BF,#60A5FA) !important; color:#07201D !important;}
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .kt-bar .kt-add{border:1.5px dashed #2DD4BF !important; background:rgba(45,212,191,.12) !important;}
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .kt-emptycard{position:relative; overflow:hidden; border:1.5px solid rgba(167,139,250,.4) !important; background:linear-gradient(165deg,rgba(76,29,149,.28),rgba(21,94,117,.18)) !important;}
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .kt-emptycard .kt-ec-ic{position:relative; width:138px; height:86px; margin:6px 0 18px; border-radius:13px; font-size:0; background:linear-gradient(135deg,#2DD4BF,#3B82F6 55%,#7C3AED); box-shadow:0 14px 28px -12px #3B82F6; transform:rotate(-6deg);}
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .kt-emptycard .kt-ec-ic::before{content:""; position:absolute; left:14px; top:22px; width:25px; height:19px; border-radius:5px; background:linear-gradient(135deg,#FDE68A,#D9A72B);}
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .kt-emptycard .kt-ec-ic::after{content:"\2022\2022\2022\2022  \2022\2022\2022\2022"; position:absolute; left:14px; bottom:13px; font-size:14px; letter-spacing:2px; color:#fff; white-space:pre;}
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .kt-emptycard b{font-size:17px;}
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .kt-emptycard .btn, html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .kt-emptycard button:first-of-type{background:linear-gradient(135deg,#2DD4BF,#60A5FA) !important; color:#07201D !important; border:0 !important;}
+html[data-theme="light"] body #view-saldo-rekening#view-saldo-rekening #sr-body .kt-emptycard{background:linear-gradient(165deg,#EDE9FE,#E0F2FE) !important;}
+</style>
+<style id="sk-tata">
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body{display:flex; flex-direction:column; gap:12px;}
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body > *{margin-top:0 !important; margin-bottom:0 !important;}
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-sum{order:-3; display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;}
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-sum .sr-s{margin:0 !important; min-width:0; padding:12px 14px !important;}
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-sum .sr-s:first-child{grid-column:1 / -1;}
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-sum .sr-s:first-child b{font-size:24px;}
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-sum .sr-s:nth-child(2):last-child{grid-column:1 / -1; display:flex; align-items:center; justify-content:space-between;}
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-chips.sr-view{order:-2;}
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-chips:not(.sr-view){order:-1; display:grid !important; grid-template-columns:repeat(6,minmax(0,1fr)); gap:7px;}
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-chips:not(.sr-view) .sr-chip{grid-column:span 2; display:flex; align-items:center; justify-content:center; gap:5px; text-align:center; min-height:40px; margin:0 !important; padding:6px 4px !important; border-radius:13px !important; font-size:12.5px; line-height:1.2; white-space:normal;}
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-chips:not(.sr-view) .sr-chip:nth-child(4):nth-last-child(2), html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-chips:not(.sr-view) .sr-chip:nth-child(5):last-child{grid-column:span 3;}
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .kt-bar{display:block;}
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .kt-bar .kt-add{display:block; width:100%; margin:0 !important; padding:11px !important; text-align:center; border-radius:13px !important;}
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .kt-bar:has(~ .kt-emptycard){display:none;}
+html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .kt-emptycard{margin:0 !important;}
 </style>
 </body>
 </html>
