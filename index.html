@@ -7500,6 +7500,7 @@ function translateFirebaseError(e){
   if(code==='auth/quota-exceeded') return 'Kuota SMS Firebase habis, coba lagi nanti';
   if(code==='auth/captcha-check-failed' || code==='auth/missing-app-credential' || code==='auth/invalid-app-credential') return 'Verifikasi keamanan gagal, muat ulang aplikasi lalu coba lagi';
   if(code==='auth/web-storage-unsupported') return 'Browser memblokir penyimpanan, login tidak bisa dipakai di mode ini';
+  if(code==='auth/credential-already-in-use') return 'Akun X ini sudah terhubung ke akun lain';
   if(code==='auth/popup-blocked') return 'Popup diblokir browser, izinkan popup lalu coba lagi';
   if(code==='auth/requires-recent-login') return 'Demi keamanan, masuk ulang dulu sebelum melakukan ini';
   return (e && e.message) || 'Terjadi kesalahan, coba lagi';
@@ -7588,6 +7589,30 @@ function doMicrosoftLogin(){
   prov.setCustomParameters({prompt:'select_account'});
   __msBusy = true; JUST_AUTHENTICATED = true; authWatchdogStart();
   var done = function(){ __msBusy = false; };
+  fbAuth.signInWithPopup(prov).then(done).catch(function(e){
+    var c = (e && e.code) || '';
+    if(c==='auth/popup-blocked' || c==='auth/operation-not-supported-in-this-environment'){
+      try{ localStorage.setItem('tk-google-redirect','1'); }catch(x){}
+      return fbAuth.signInWithRedirect(prov);
+    }
+    done(); JUST_AUTHENTICATED = false; authWatchdogStop();
+    if(c==='auth/popup-closed-by-user' || c==='auth/cancelled-popup-request') return;
+    authState.err = translateFirebaseError(e);
+    if(authState.mode!=='login'){ authState.mode='login'; }
+    renderAuth();
+  });
+}
+
+/* Masuk dengan Twitter / X (Firebase Auth, provider twitter.com). Pola sama dengan Google. */
+var __twBusy = false;
+function doTwitterLogin(){
+  if(__twBusy) return;
+  if(!(window.firebase && firebase.auth && firebase.auth.TwitterAuthProvider) || window.__tkNoSDK){
+    toast('Login X (Twitter) butuh internet. Coba lagi setelah online.'); return;
+  }
+  var prov = new firebase.auth.TwitterAuthProvider();
+  __twBusy = true; JUST_AUTHENTICATED = true; authWatchdogStart();
+  var done = function(){ __twBusy = false; };
   fbAuth.signInWithPopup(prov).then(done).catch(function(e){
     var c = (e && e.code) || '';
     if(c==='auth/popup-blocked' || c==='auth/operation-not-supported-in-this-environment'){
@@ -7692,11 +7717,12 @@ function phoneAuthHtml(){
     back+'<button class="btn wz-next" data-auth="phone-verify">Verifikasi</button>');
 }
 var SSO_ICON_MS = '<svg class="wz-g" viewBox="0 0 23 23"><path fill="#f35325" d="M1 1h10v10H1z"/><path fill="#81bc06" d="M12 1h10v10H12z"/><path fill="#05a6f0" d="M1 12h10v10H1z"/><path fill="#ffba08" d="M12 12h10v10H12z"/></svg>';
+var SSO_ICON_X = '<svg class="wz-g" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>';
 var SSO_ICON_PHONE = '<svg class="wz-g" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><line x1="11" y1="18.5" x2="13" y2="18.5"/></svg>';
 function ssoRowHtml(){
   return '<div class="wz-row2">'+
     '<button type="button" class="wz-pill sec wz-gbtn" data-auth="microsoft">'+SSO_ICON_MS+'Microsoft</button>'+
-    '<button type="button" class="wz-pill sec wz-gbtn" data-auth="phone">'+SSO_ICON_PHONE+'Nomor HP</button>'+
+    '<button type="button" class="wz-pill sec wz-gbtn" data-auth="twitter">'+SSO_ICON_X+'X</button>'+
   '</div>';
 }
 
@@ -7720,6 +7746,7 @@ function wireAuthEvents(){
     else if(a==='goto-login'){ authState.mode='login'; authState.err=''; renderAuth(); }
     else if(a==='google'){ doGoogleLogin(); }
     else if(a==='microsoft'){ doMicrosoftLogin(); }
+    else if(a==='twitter'){ doTwitterLogin(); }
     else if(a==='phone'){ authState.mode='phone'; authState.phoneStep=1; authState.err=''; renderAuth(); }
     else if(a==='phone-send' || a==='phone-resend'){ doPhoneSend(); }
     else if(a==='phone-verify'){ doPhoneVerify(); }
