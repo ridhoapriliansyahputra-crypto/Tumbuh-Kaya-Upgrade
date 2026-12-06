@@ -7621,7 +7621,8 @@ function phoneNormalize(raw){
 function phoneResetVerifier(){
   try{ if(__phoneVerifier) __phoneVerifier.clear(); }catch(e){}
   __phoneVerifier = null;
-  var c = document.getElementById('auth-recaptcha'); if(c) c.innerHTML = '';
+  /* Buang elemennya sama sekali; reCAPTCHA menolak elemen yang pernah dipakai ("already been rendered") */
+  var c = document.getElementById('auth-recaptcha'); if(c && c.parentNode) c.parentNode.removeChild(c);
 }
 function doPhoneSend(){
   if(__phoneBusy) return;
@@ -7633,11 +7634,9 @@ function doPhoneSend(){
   if(!(window.firebase && firebase.auth && firebase.auth.RecaptchaVerifier) || window.__tkNoSDK){
     toast('Login nomor HP butuh internet. Coba lagi setelah online.'); return;
   }
-  if(!document.getElementById('auth-recaptcha')){
-    var rc = document.createElement('div'); rc.id = 'auth-recaptcha'; document.body.appendChild(rc);
-  }
   __phoneBusy = true; setAuthLoading(true); authWatchdogStart();
   phoneResetVerifier();
+  var rc = document.createElement('div'); rc.id = 'auth-recaptcha'; document.body.appendChild(rc);
   var fail = function(e){
     __phoneBusy = false; setAuthLoading(false); phoneResetVerifier();
     authState.err = translateFirebaseError(e);
