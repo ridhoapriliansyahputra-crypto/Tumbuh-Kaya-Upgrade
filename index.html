@@ -5080,6 +5080,7 @@ function isHybridTabunganInvestasi(acc){
    ini -- nomor versi yang ditampilkan di halaman Pengaturan otomatis ikut ke-update,
    nggak perlu ubah HTML manual. */
 var CHANGELOG = [
+  { versi:"1.12.44", catatan:'Dropdown (Metode Pembayaran dll): kalau popup pilihan gagal tampil, otomatis beralih ke pilihan bawaan HP dan sisa popup yang menggantung dibersihkan, jadi dropdown tidak lagi macet.' },
   { versi:"1.12.43", catatan:'Logo juga muncul di popup pilihan produk pada form Jual Investasi, Dividen, dan "Pilih dari yang sudah ada" (Saham, Kripto, Reksadana, Deposito).' },
   { versi:"1.12.42", catatan:'Deposito: master bank (Krom Bank, Superbank, Seabank, Bank Jago) dengan logo masing-masing. Pilih bank lalu ketik nama depositonya; logo dicari dari kata depan nama produk.' },
   { versi:"1.12.41", catatan:'Logo kripto bertambah: XRP (Ripple), LTC (Litecoin), dan ALGO (Algorand).' },
@@ -28506,7 +28507,8 @@ if(document.readyState==='loading'){
   function open(sel){
     /* Pengaman: tidak buka ganda, buang sisa popup yang gagal tampil, dan debounce ketukan beruntun */
     var _n=Date.now(); if(window.__pkT && _n-window.__pkT<350) return; window.__pkT=_n;
-    if(document.querySelector('.pk-ov.on')) return;
+    var _lv=document.querySelector('.pk-ov.on'), _lsh=_lv&&_lv.querySelector('.pk-sheet');
+    if(_lv && _lv.isConnected && _lsh && _lsh.offsetHeight>0) return; /* popup benar-benar tampil: jangan buka ganda. Kalau sisa popup tidak kelihatan, dibuang di bawah */
     [].forEach.call(document.querySelectorAll('.pk-ov'), function(x){ try{ x.remove(); }catch(_){} });
     var ov=document.createElement('div'); ov.className='pk-ov';
     var sh=document.createElement('div'); sh.className='pk-sheet'; ov.appendChild(sh);
@@ -28590,9 +28592,27 @@ if(document.readyState==='loading'){
     if(/^(checkbox|radio|button|file|range|color)$/.test(t.type)) return;
     setTimeout(function(){ try{ t.scrollIntoView({block:'center',behavior:'smooth'}); }catch(_){} },320);
   });
+  /* Buka picker; kalau gagal (error / popup tidak tampil), buang sisanya dan pakai dropdown bawaan HP supaya pilihan tetap bisa dipakai */
+  function pkClean(){ [].forEach.call(document.querySelectorAll('.pk-ov'), function(x){ try{ x.remove(); }catch(_){} }); window.__pkT=0; }
+  function pkNative(s, why){
+    pkClean();
+    try{ console.error('picker gagal:', why); }catch(_){}
+    try{ if(typeof toast==='function') toast('Pilihan dibuka dengan cara biasa ('+String(why&&why.message||why||'popup tidak tampil').slice(0,60)+')'); }catch(_){}
+    try{ if(s.showPicker) s.showPicker(); else s.focus(); }catch(_){ try{ s.focus(); }catch(__){} }
+  }
+  function openSafe(s){
+    try{ open(s); }catch(err){ pkNative(s, err); return; }
+    setTimeout(function(){
+      var ov=document.querySelector('.pk-ov'), sh=ov&&ov.querySelector('.pk-sheet');
+      if(ov && ov.classList.contains('on') && sh && sh.offsetHeight>0 && ov.querySelector('.pk-it')) return;
+      if(ov && ov.classList.contains('on')===false && window.__pkClosing) return;
+      if(!ov){ return; } /* sudah ditutup user */
+      pkNative(s, 'popup tidak tampil');
+    }, 600);
+  }
   function target(e){ var s=e.target.closest&&e.target.closest('select'); return (s&&!s.multiple&&!s.disabled&&s.options.length)?s:null; }
   document.addEventListener('mousedown',function(e){ if(target(e)) e.preventDefault(); },true);
-  document.addEventListener('click',function(e){ var s=target(e); if(s){ e.preventDefault(); s.blur(); try{ open(s); }catch(err){ [].forEach.call(document.querySelectorAll('.pk-ov'), function(x){ try{ x.remove(); }catch(_){} }); try{ console.error('picker', err); }catch(_){} } return; }
+  document.addEventListener('click',function(e){ var s=target(e); if(s){ e.preventDefault(); s.blur(); openSafe(s); return; }
     var z=e.target.closest&&e.target.closest('select');
     if(z && !z.multiple && !z.disabled && !z.options.length && typeof toast==='function'){ e.preventDefault(); z.blur(); toast('Daftar pilihan masih kosong — tambah dulu lewat Atur > Kelola Kategori'); } },true);
 })();
