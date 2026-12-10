@@ -28610,7 +28610,7 @@ if(document.readyState==='loading'){
       pkNative(s, 'popup tidak tampil');
     }, 600);
   }
-  function target(e){ var s=e.target.closest&&e.target.closest('select'); return (s&&!s.multiple&&!s.disabled&&s.options.length)?s:null; }
+  function target(e){ if(window.matchMedia&&matchMedia('(pointer: coarse)').matches) return null; /* di HP: pakai dropdown bawaan */ var s=e.target.closest&&e.target.closest('select'); return (s&&!s.multiple&&!s.disabled&&s.options.length)?s:null; }
   document.addEventListener('mousedown',function(e){ if(target(e)) e.preventDefault(); },true);
   document.addEventListener('click',function(e){ var s=target(e); if(s){ e.preventDefault(); s.blur(); openSafe(s); return; }
     var z=e.target.closest&&e.target.closest('select');
@@ -39053,7 +39053,7 @@ html[data-layout="desktop"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz
     }
   }
   function run(){ timer=null; var v=document.querySelector('.view.active')||document.querySelector('.view[style*="block"]'); walk(v||document.body); }
-  function sched(){ if(timer) return; timer=setTimeout(run,180); }
+  function sched(){ if(timer) return; timer=setTimeout(function(){ (window.requestIdleCallback||setTimeout)(run); },600); }
   function init(){
     try{ new MutationObserver(sched).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']}); }catch(e){}
     sched();
@@ -39109,6 +39109,9 @@ html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-sald
 html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .kt-bar .kt-add{border:1px dashed rgba(255,255,255,.25) !important; background:transparent !important;}
 html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .kt-emptycard{border:1px solid rgba(255,255,255,.09) !important; background:#161616 !important;}
 html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .kt-emptycard .kt-ec-ic{background:#222 !important; box-shadow:none !important;}
+</style>
+<style id="tk-enteng">
+*,*::before,*::after{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;}
 </style>
 </body>
 </html>
