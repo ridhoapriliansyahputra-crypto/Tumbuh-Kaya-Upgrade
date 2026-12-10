@@ -28757,7 +28757,7 @@ if(document.readyState==='loading'){
   function open(sel){
     /* Pengaman: tidak buka ganda, buang sisa popup yang gagal tampil, dan debounce ketukan beruntun */
     var _n=Date.now(); if(window.__pkT && _n-window.__pkT<350) return; window.__pkT=_n;
-    if(document.querySelector('.pk-ov.on')) return;
+    var _old=document.querySelector('.pk-ov.on'); if(_old && window.__pkAt && _n-window.__pkAt<900) return; window.__pkAt=_n;
     [].forEach.call(document.querySelectorAll('.pk-ov'), function(x){ try{ x.remove(); }catch(_){} });
     var ov=document.createElement('div'); ov.className='pk-ov';
     var sh=document.createElement('div'); sh.className='pk-sheet'; ov.appendChild(sh);
@@ -28841,9 +28841,12 @@ if(document.readyState==='loading'){
     if(/^(checkbox|radio|button|file|range|color)$/.test(t.type)) return;
     setTimeout(function(){ try{ t.scrollIntoView({block:'center',behavior:'smooth'}); }catch(_){} },320);
   });
-  function target(e){ var s=e.target.closest&&e.target.closest('select'); return (s&&!s.multiple&&!s.disabled&&s.options.length)?s:null; }
+  function target(e){ var s=e.target.closest&&e.target.closest('select'); return (s&&!s.multiple&&!s.disabled&&s.options.length&&!(s.dataset&&s.dataset.nativePk))?s:null; }
   document.addEventListener('mousedown',function(e){ if(target(e)) e.preventDefault(); },true);
-  document.addEventListener('click',function(e){ var s=target(e); if(s){ e.preventDefault(); s.blur(); try{ open(s); }catch(err){ [].forEach.call(document.querySelectorAll('.pk-ov'), function(x){ try{ x.remove(); }catch(_){} }); try{ console.error('picker', err); }catch(_){} } return; }
+  document.addEventListener('click',function(e){ var s=target(e); if(s){ e.preventDefault(); s.blur(); try{ open(s); }catch(err){ [].forEach.call(document.querySelectorAll('.pk-ov'), function(x){ try{ x.remove(); }catch(_){} }); try{ console.error('picker', err); tkReportErr('picker', err); }catch(_){}
+    /* cadangan: kalau menu buatan gagal, pakai dropdown bawaan browser untuk kolom ini */
+    try{ s.dataset.nativePk='1'; setTimeout(function(){ try{ s.focus(); if(s.showPicker) s.showPicker(); }catch(_){} }, 30); }catch(_){} } return; }
+    try{ var _t=e.target; if(_t && _t.nodeType===1 && !(_t.closest&&_t.closest('.pk-ov,#tk-err-banner'))){ var _cs=getComputedStyle(_t); if(_cs.position==='fixed' && _t.offsetWidth>=innerWidth*0.9 && _t.offsetHeight>=innerHeight*0.6 && _t.tagName!=='NAV'){ tkReportErr('lapisan-menutupi', 'ketukan kena elemen <'+_t.tagName.toLowerCase()+'> id='+(_t.id||'-')+' class='+(_t.className||'-')); try{ _t.style.pointerEvents='none'; }catch(_){} } } }catch(_){}
     var z=e.target.closest&&e.target.closest('select');
     if(z && !z.multiple && !z.disabled && !z.options.length && typeof toast==='function'){ e.preventDefault(); z.blur(); toast('Daftar pilihan masih kosong — tambah dulu lewat Atur > Kelola Kategori'); } },true);
 })();
