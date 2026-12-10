@@ -2075,41 +2075,53 @@ html[data-layout="desktop"] #view-keluar #pg-split-rows .split-row > div:last-ch
 html[data-layout="desktop"] #view-keluar #pg-split-rows .split-row > .split-sub-wrap[style*="none"] + .split-ket + div{grid-column:1 / -1;}
 </style>
 <style id="tk-splash-css">
-#tk-splash{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:var(--bg,#0B0B0B);color:var(--text,#fff);font-family:var(--font-body,'Plus Jakarta Sans',system-ui,sans-serif);transition:opacity .55s ease,transform .55s ease,visibility 0s linear .55s;}
-#tk-splash.out{opacity:0;visibility:hidden;transform:scale(1.04);pointer-events:none;}
-#tk-splash .sp-glow{position:absolute;width:min(70vw,420px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(45,212,191,.16),transparent 65%);animation:spGlow 2.4s ease-in-out infinite;}
-#tk-splash .sp-logo{position:relative;width:104px;height:104px;animation:spIn .7s cubic-bezier(.2,.9,.3,1.2) both;}
-#tk-splash .sp-logo svg{width:100%;height:100%;overflow:visible;}
-#tk-splash .sp-ring{fill:none;stroke:#2DD4BF;stroke-width:3;stroke-linecap:round;stroke-dasharray:289;stroke-dashoffset:289;transform:rotate(-90deg);transform-origin:50% 50%;animation:spRing 1.3s .15s cubic-bezier(.5,0,.2,1) forwards,spSpin 2.4s 1.5s linear infinite;}
-#tk-splash .sp-track{fill:none;stroke:currentColor;stroke-opacity:.08;stroke-width:3;}
-#tk-splash .sp-stem{fill:none;stroke:#2DD4BF;stroke-width:4;stroke-linecap:round;stroke-dasharray:30;stroke-dashoffset:30;animation:spDraw .5s .6s ease-out forwards;}
-#tk-splash .sp-leaf{fill:#2DD4BF;transform-box:fill-box;transform-origin:50% 100%;transform:scale(0);animation:spLeaf .55s cubic-bezier(.2,1.3,.4,1) forwards;}
-#tk-splash .sp-leaf.l1{animation-delay:.95s}
-#tk-splash .sp-leaf.l2{animation-delay:1.1s;fill:#5EEAD4}
-#tk-splash .sp-name{position:relative;font-weight:800;font-size:22px;letter-spacing:.2px;animation:spUp .6s .5s ease both;}
-#tk-splash .sp-name small{display:block;margin-top:4px;text-align:center;font-weight:600;font-size:12.5px;letter-spacing:.6px;color:var(--text-2,#9aa);}
-#tk-splash .sp-bar{position:relative;width:120px;height:4px;border-radius:9px;overflow:hidden;background:color-mix(in srgb,var(--text,#fff) 10%,transparent);animation:spUp .6s .7s ease both;}
-#tk-splash .sp-bar i{position:absolute;inset:0;width:45%;border-radius:9px;background:linear-gradient(90deg,#0F766E,#2DD4BF);animation:spBar 1.25s ease-in-out infinite;}
-@keyframes spIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
-@keyframes spRing{to{stroke-dashoffset:72}}
-@keyframes spSpin{to{transform:rotate(270deg)}}
+#tk-splash{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:var(--bg,#0B0B0B);color:var(--text,#fff);font-family:var(--font-body,'Plus Jakarta Sans',system-ui,sans-serif);overflow:hidden;transition:opacity .6s ease,transform .6s ease,visibility 0s linear .6s;}
+#tk-splash.out{opacity:0;visibility:hidden;transform:scale(1.06);pointer-events:none;}
+.sp-glow{position:absolute;width:min(80vw,460px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(45,212,191,.2),transparent 65%);animation:spGlow 2.6s ease-in-out infinite;}
+.sp-sp{position:absolute;bottom:34%;width:6px;height:6px;border-radius:50%;background:#2DD4BF;opacity:0;animation:spRise 3.2s ease-in infinite;}
+.sp-sp.s1{left:calc(50% - 56px);animation-delay:1.4s}.sp-sp.s2{left:calc(50% + 48px);animation-delay:2s;background:#FAC775}.sp-sp.s3{left:calc(50% + 2px);animation-delay:2.6s;width:4px;height:4px}
+.sp-logo{position:relative;width:112px;height:112px;animation:spIn .8s cubic-bezier(.2,.9,.3,1.15) both;}
+.sp-logo svg{width:100%;height:100%;overflow:visible;}
+.sp-track{fill:none;stroke:currentColor;stroke-opacity:.08;stroke-width:3;}
+.sp-ring{fill:none;stroke:#2DD4BF;stroke-width:3.5;stroke-linecap:round;stroke-dasharray:70 276;transform-origin:50% 50%;animation:spSpin 1.6s linear infinite;}
+.sp-badge{transform-box:fill-box;transform-origin:50% 50%;animation:spPop .7s .1s cubic-bezier(.2,1.3,.4,1) both,spFloat 3s 1s ease-in-out infinite;}
+.sp-stem{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-dasharray:24;stroke-dashoffset:24;animation:spDraw .45s .55s ease-out forwards;}
+.sp-leaf{fill:#fff;transform-box:fill-box;transform-origin:50% 100%;transform:scale(0);animation:spLeaf .55s cubic-bezier(.2,1.3,.4,1) forwards,spSway 2.4s ease-in-out infinite;}
+.sp-leaf.l1{animation-delay:.9s,1.5s}.sp-leaf.l2{animation-delay:1.05s,1.7s;fill:#CCFBF1}
+.sp-name{position:relative;font-weight:800;font-size:23px;letter-spacing:.2px;animation:spUp .6s .45s ease both;}
+.sp-name small{display:block;margin-top:5px;text-align:center;font-weight:600;font-size:12.5px;letter-spacing:.5px;color:var(--text-2,#9aa);}
+.sp-dots b{font-weight:800;animation:spDot 1.2s ease-in-out infinite;display:inline-block}.sp-dots b:nth-child(2){animation-delay:.2s}.sp-dots b:nth-child(3){animation-delay:.4s}
+.sp-bar{position:relative;width:130px;height:4px;border-radius:9px;overflow:hidden;background:color-mix(in srgb,var(--text,#fff) 10%,transparent);animation:spUp .6s .65s ease both;}
+.sp-bar i{position:absolute;inset:0;width:45%;border-radius:9px;background:linear-gradient(90deg,#0F766E,#2DD4BF);animation:spBar 1.25s ease-in-out infinite;}
+@keyframes spIn{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+@keyframes spPop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes spFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes spSpin{to{transform:rotate(360deg)}}
 @keyframes spDraw{to{stroke-dashoffset:0}}
 @keyframes spLeaf{to{transform:scale(1)}}
+@keyframes spSway{0%,100%{rotate:-4deg}50%{rotate:5deg}}
 @keyframes spUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes spBar{0%{transform:translateX(-110%)}100%{transform:translateX(250%)}}
 @keyframes spGlow{0%,100%{opacity:.55;transform:scale(.92)}50%{opacity:1;transform:scale(1.08)}}
-@media (min-width:900px){#tk-splash .sp-logo{width:132px;height:132px}#tk-splash .sp-name{font-size:28px}#tk-splash .sp-name small{font-size:14px}#tk-splash .sp-bar{width:180px;height:5px}#tk-splash{gap:28px}}
-@media (prefers-reduced-motion:reduce){#tk-splash *{animation-duration:.01s !important;animation-delay:0s !important}}
-#cloud-loading-overlay:not(.tk-skel){flex-direction:column;gap:14px;}
-#cloud-loading-overlay:not(.tk-skel)::before{content:"";width:34px;height:34px;border-radius:50%;border:3px solid color-mix(in srgb,var(--text,#fff) 12%,transparent);border-top-color:#2DD4BF;animation:spSpin2 .8s linear infinite;}
-@keyframes spSpin2{to{transform:rotate(360deg)}}
-@keyframes tkPageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-body.tk-ready #app:not(.hidden) .view.active, body.tk-ready #screen-auth #auth-inner{animation:tkPageIn .45s ease both;}
-@media (prefers-reduced-motion:reduce){body.tk-ready #app .view.active,body.tk-ready #screen-auth #auth-inner{animation:none}}
+@keyframes spRise{0%{opacity:0;transform:translateY(0)}15%{opacity:.9}100%{opacity:0;transform:translateY(-90px)}}
+@keyframes spDot{0%,100%{opacity:.25}50%{opacity:1}}
+@media (min-width:900px){.sp-logo{width:140px;height:140px}.sp-name{font-size:30px}.sp-name small{font-size:14px}.sp-bar{width:190px;height:5px}#tk-splash{gap:26px}}
+@media (prefers-reduced-motion:reduce){#tk-splash *,#cloud-loading-overlay.tk-splash-ov *{animation-duration:.01s !important;animation-delay:0s !important;animation-iteration-count:1 !important}}
+</style>
+<style id="tk-splash-ov-css">
+#cloud-loading-overlay.tk-splash-ov{display:flex !important;flex-direction:column;align-items:center;justify-content:center;gap:20px;position:fixed !important;inset:0 !important;z-index:99999 !important;padding:0 !important;overflow:hidden;background:var(--bg,#0B0B0B);color:var(--text,#fff);font-family:var(--font-body,'Plus Jakarta Sans',system-ui,sans-serif);}
+#cloud-loading-overlay.tk-splash-ov[style*="display: none"]{display:none !important;}
+#cloud-loading-overlay.tk-splash-ov::before{display:none !important;content:none !important;}
+#cloud-loading-overlay.tk-splash-ov .sp-logo,#cloud-loading-overlay.tk-splash-ov .sp-name,#cloud-loading-overlay.tk-splash-ov .sp-bar,#cloud-loading-overlay.tk-splash-ov .sp-badge{animation-name:none !important;opacity:1;transform:none;}
+#cloud-loading-overlay.tk-splash-ov .sp-badge{animation:spFloat 3s ease-in-out infinite !important;}
+#cloud-loading-overlay.tk-splash-ov .sp-stem{animation:none !important;stroke-dashoffset:0;}
+#cloud-loading-overlay.tk-splash-ov .sp-leaf{transform:scale(1);animation:spSway 2.4s ease-in-out infinite !important;animation-delay:0s !important;}
+#cloud-loading-overlay.tk-splash-ov .sp-sp{animation-delay:0s !important;}
+#cloud-loading-overlay.tk-splash-ov .sp-bar i{animation:spBar 1.25s ease-in-out infinite !important;}
 </style>
 </head>
 <body>
-<div id="tk-splash" role="status" aria-label="Memuat Tumbuh Kaya"><span class="sp-glow"></span><div class="sp-logo"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="sp-track" cx="50" cy="50" r="46"/><circle class="sp-ring" cx="50" cy="50" r="46"/><path class="sp-stem" d="M50 70 V47"/><path class="sp-leaf l1" d="M50 50 C50 36 38 30 28 31 C28 43 36 51 50 50Z"/><path class="sp-leaf l2" d="M50 47 C50 33 62 26 73 28 C73 41 64 49 50 47Z"/></svg></div><div class="sp-name">Tumbuh Kaya<small>Memuat aplikasi…</small></div><div class="sp-bar"><i></i></div></div>
+<div id="tk-splash" role="status" aria-label="Memuat Tumbuh Kaya"><span class="sp-glow"></span><span class="sp-sp s1"></span><span class="sp-sp s2"></span><span class="sp-sp s3"></span><div class="sp-logo"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="spg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2DD4BF"/><stop offset="1" stop-color="#0F766E"/></linearGradient></defs><circle class="sp-track" cx="60" cy="60" r="55"/><circle class="sp-ring" cx="60" cy="60" r="55"/><g class="sp-badge"><rect x="24" y="24" width="72" height="72" rx="22" fill="url(#spg)"/><path class="sp-stem" d="M60 78V56" /><path class="sp-leaf l1" d="M60 59C60 46 50 41 40 42C40 53 48 60 60 59Z"/><path class="sp-leaf l2" d="M60 56C60 43 70 37 81 39C81 51 72 58 60 56Z"/></g></svg></div><div class="sp-name">Tumbuh Kaya<small><span class="sp-msg">Memuat aplikasi</span><i class="sp-dots"><b>.</b><b>.</b><b>.</b></i></small></div><div class="sp-bar"><i></i></div></div>
 
 <div id="screen-auth">
   <div class="auth-fx"><span class="orb o1"></span><span class="orb o2"></span><span class="orb o3"></span><div class="grid"></div><span class="coin" style="--x:8%;--s:30px;--d:16s;--dl:-2s">Rp</span><span class="coin" style="--x:24%;--s:22px;--d:19s;--dl:-9s">Rp</span><span class="coin" style="--x:42%;--s:36px;--d:22s;--dl:-5s">Rp</span><span class="coin" style="--x:61%;--s:24px;--d:17s;--dl:-12s">Rp</span><span class="coin" style="--x:78%;--s:32px;--d:20s;--dl:-1s">Rp</span><span class="coin" style="--x:90%;--s:20px;--d:18s;--dl:-7s">Rp</span><span class="coin" style="--x:52%;--s:26px;--d:24s;--dl:-15s">Rp</span><div class="bars"><i style="--h:45%"></i><i style="--h:65%"></i><i style="--h:55%"></i><i style="--h:85%"></i><i style="--h:100%"></i></div></div>
@@ -3427,6 +3439,7 @@ body.tk-ready #app:not(.hidden) .view.active, body.tk-ready #screen-auth #auth-i
           <option value="anakkat">Anak Kategori Pengeluaran</option>
           <option value="pasif">Kinerja Penghasilan Pasif</option>
           <option value="belanja">Belanja per Kategori Item</option>
+          <option value="stok">Kinerja Stok</option>
           <option value="invbeli">Pembelian Investasi per Instrumen</option>
           <option value="invjual">Penjualan Investasi per Instrumen</option>
           <option value="invkinerja">Kinerja Portofolio Investasi (Untung/Rugi)</option>
@@ -3443,6 +3456,7 @@ body.tk-ready #app:not(.hidden) .view.active, body.tk-ready #screen-auth #auth-i
     <div class="card lp-chart-panel" data-lp-key="pemasukan" style="display:none;"><h3><span class="dot"></span>Pemasukan per Kategori<span class="chart-view-toggle" data-key="pemasukan"><button type="button" class="cvt-btn active" data-mode="bar">Batang</button><button type="button" class="cvt-btn" data-mode="pie">Pie</button></span></h3><div class="chart-wrap" id="chart-pemasukan"></div></div>
     <div class="card lp-chart-panel" data-lp-key="pengeluaran" style="display:none;"><h3><span class="dot"></span>Pengeluaran per Kategori<span class="chart-view-toggle" data-key="pengeluaran"><button type="button" class="cvt-btn active" data-mode="bar">Batang</button><button type="button" class="cvt-btn" data-mode="pie">Pie</button></span></h3><div class="chart-wrap" id="chart-pengeluaran"></div></div>
     <div class="card lp-chart-panel" data-lp-key="anakkat" style="display:none;"><h3><span class="dot"></span>Anak Kategori Pengeluaran</h3><div class="chart-wrap" id="chart-anakkat"></div></div>
+    <div class="card lp-chart-panel" data-lp-key="stok" style="display:none;"><h3><span class="dot"></span>Kinerja Stok</h3><div class="chart-wrap" id="chart-stok"></div></div>
     <div class="card lp-chart-panel" data-lp-key="pasif" style="display:none;"><h3><span class="dot"></span>Kinerja Penghasilan Pasif</h3><div class="chart-wrap" id="chart-pasif"></div></div>
     <div class="card lp-chart-panel" data-lp-key="belanja" style="display:none;"><h3><span class="dot"></span>Belanja per Kategori Item<span class="chart-view-toggle" data-key="belanja"><button type="button" class="cvt-btn active" data-mode="bar">Batang</button><button type="button" class="cvt-btn" data-mode="pie">Pie</button></span></h3><div class="chart-wrap" id="chart-belanja"></div></div>
     <div class="card lp-chart-panel" data-lp-key="invbeli" style="display:none;"><h3><span class="dot"></span>Pembelian Investasi per Instrumen<span class="chart-view-toggle" data-key="invbeli"><button type="button" class="cvt-btn active" data-mode="bar">Batang</button><button type="button" class="cvt-btn" data-mode="pie">Pie</button></span></h3><div style="font-size:11px; color:var(--text-2); margin:-4px 0 6px;">Ketuk salah satu instrumen buat lihat rincian per kode/produk</div><div class="chart-wrap chart-drill" id="chart-invbeli"></div></div>
@@ -3519,7 +3533,7 @@ body.tk-ready #app:not(.hidden) .view.active, body.tk-ready #screen-auth #auth-i
     </details>
 
     <details class="card set-acc" data-sec="data">
-      <summary><span class="sa-ic" data-icon="download"></span><span class="sa-tx"><span class="sa-t">Data &amp; Cadangan</span><span class="sa-s">Cadangan, arsip, sampah, cek akurasi</span></span><span class="sa-chev" data-icon="chevronRight"></span></summary>
+      <summary><span class="sa-ic" data-icon="download"></span><span class="sa-tx"><span class="sa-t">Data &amp; Cadangan</span><span class="sa-s">Cadangan, arsip, sampah</span></span><span class="sa-chev" data-icon="chevronRight"></span></summary>
       <div class="sa-body menu-body">
       <div class="menu-row" id="btn-backup-auto">
         <span class="menu-left"><span class="menu-ic" data-icon="key"></span><span class="menu-lb">Cadangan Otomatis<small class="menu-sub">Tersimpan di server</small></span></span>
@@ -3536,10 +3550,6 @@ body.tk-ready #app:not(.hidden) .view.active, body.tk-ready #screen-auth #auth-i
       <input type="file" id="import-file-input" accept=".json,application/json" style="display:none;">
       <div class="menu-row" data-goto="sampah">
         <span class="menu-left"><span class="menu-ic" data-icon="trash"></span><span class="menu-lb">Tempat Sampah<small class="menu-sub">Pulihkan transaksi terhapus</small></span></span>
-        <span class="menu-chevron" data-icon="chevronRight"></span>
-      </div>
-      <div class="menu-row" id="btn-cek-akurasi">
-        <span class="menu-left"><span class="menu-ic" data-icon="tag"></span><span class="menu-lb">Cek Akurasi Data<small class="menu-sub">Uji angka aplikasi</small></span></span>
         <span class="menu-chevron" data-icon="chevronRight"></span>
       </div>
       <div class="menu-row" id="btn-arsip">
@@ -5345,6 +5355,7 @@ function accountOptionLabel(acc){
 function fillSelectAccounts(id, arr){
   var el = document.getElementById(id);
   if(!el) return;
+  if(!Array.isArray(arr)) arr = [];
   var html = '', tutup = '';
   for(var i=0;i<arr.length;i++){
     if(rekHidden(arr[i])){ if(rekDitutup(arr[i])) tutup += '<option value="'+escapeHtml(arr[i])+'" disabled>'+escapeHtml(accountOptionLabel(arr[i]))+' ('+L('ditutup','closed')+')</option>'; continue; }
@@ -5438,7 +5449,7 @@ function refreshAccountSelectsAfterChange(){
   if(keluarAsetRekEl) fillSelectAccounts('keluar-aset-rekening', ACCOUNTS);
   var keluarStokRekEl = document.getElementById('keluar-stok-rekening');
   if(keluarStokRekEl) fillSelectAccounts('keluar-stok-rekening', ACCOUNTS);
-  renderAccountsList();
+  try{ renderAccountsList(); }catch(e){ console.error('renderAccountsList', e); tkReportErr('renderAccountsList', e); }
 }
 var KATEGORI_ORANG = ["Saya","Ibu","Nenek"];
 var JENIS_PENGELUARAN = [
@@ -6880,7 +6891,10 @@ function dataSanitize(){
     if(DATA[k]!==undefined && (!DATA[k] || typeof DATA[k]!=='object' || Array.isArray(DATA[k]))) DATA[k] = {};
   });
 }
+/* Client ID bawaan (bukan rahasia; hanya berlaku dari alamat web yang didaftarkan di Google Cloud) */
+var DRIVE_CLIENT_ID = '1053578356614-jf0rts0hqkg0811rkvp6nnvniqf0ro9t.apps.googleusercontent.com';
 function applyDataDefaults(){
+  if(DATA && typeof DATA==='object' && !DATA.driveClientId) DATA.driveClientId = DRIVE_CLIENT_ID;
   try{ dataSanitize(); }catch(e){ console.error('dataSanitize', e); }
   try{ applyDataDefaultsCore(); }
   catch(e){
@@ -7230,6 +7244,35 @@ function showAuthScreen(){
   NAV_STACK = [];
   renderAuth();
 }
+/* ===== DIAGNOSA ERROR: tampilkan error di layar (ketuk untuk salin) supaya penyebab dropdown macet kelihatan ===== */
+window.__tkErrLog = window.__tkErrLog || [];
+function tkReportErr(where, e){
+  try{
+    var msg = (e && e.message) ? e.message : String(e);
+    var st = (e && e.stack) ? String(e.stack).split('\n').slice(1,4).map(function(x){ return x.trim().replace(/^at\s+/,'').replace(/\(?https?:[^)\s]*\//,'('); }).join(' | ') : '';
+    var line = where+' :: '+msg+(st?' :: '+st:'');
+    if(window.__tkErrLog.indexOf(line)>-1) return;
+    window.__tkErrLog.push(line);
+    var el = document.getElementById('tk-err-banner');
+    if(!el){
+      el = document.createElement('div'); el.id = 'tk-err-banner';
+      el.style.cssText = 'position:fixed;left:8px;right:8px;bottom:76px;z-index:100000;background:#7a1f1f;color:#fff;font:12px/1.45 sans-serif;padding:10px 12px;border-radius:10px;white-space:pre-wrap;word-break:break-word;max-height:38vh;overflow:auto;box-shadow:0 4px 18px rgba(0,0,0,.4);';
+      el.onclick = function(){
+        var txt = window.__tkErrLog.join('\n');
+        try{ navigator.clipboard.writeText(txt); }catch(x){}
+        el.textContent = 'Tersalin. Tempel ke chat Claude.'; setTimeout(function(){ el.style.display='none'; }, 1800);
+      };
+      document.body.appendChild(el);
+    }
+    el.style.display = 'block';
+    el.textContent = '⚠ Diagnosa error (ketuk untuk salin, lalu kirim ke Claude)\n' + window.__tkErrLog.slice(-4).join('\n');
+  }catch(_){}
+}
+window.addEventListener('error', function(ev){
+  if(!ev || !ev.message || /ResizeObserver|Script error/.test(ev.message)) return;
+  tkReportErr('error@'+(ev.lineno||'?')+':'+(ev.colno||'?'), ev.error || ev.message);
+});
+window.addEventListener('unhandledrejection', function(ev){ tkReportErr('promise', ev && ev.reason); });
 function enterApp(){
   showLoadingOverlay('Memuat data kamu...');
   var __loadDone = false;
@@ -7243,36 +7286,42 @@ function enterApp(){
     document.getElementById('screen-auth').classList.remove('show');
     document.getElementById('app').classList.remove('hidden');
     document.querySelector('nav').classList.remove('hidden');
-    refreshAccountSelectsAfterChange();
-    fillSelect('pg-untuk', DATA.untukSiapa);
-    fillSelect('pg-jenis', DATA.jenisPengeluaran); fillSelect('tt-catat-jenis', DATA.jenisPengeluaran);
-    fillSelect('tg-jenis', DATA.jenisTagihan); try{ tgFillKatPg(); }catch(e){}
-    fillSelect('inv-kategori', DATA.kategoriInventaris);
-    try{ invUpdateRekomUmur(false); invUpdateWajarPreview(); }catch(e){}
-    fillSelectWithBlank('inv-tempat-beli', DATA.tempatBeliInventaris, 'Belum diisi');
-    fillSelectWithBlank('inv-lokasi', DATA.lokasiInventaris, 'Belum diisi');
-    fillSelectWithBlank('ab-lokasi', DATA.lokasiInventaris, 'Belum diisi');
-    fillSelectWithBlank('bl-lokasi', DATA.lokasiInventaris, 'Belum diisi');
+    var S = function(n, f){ try{ f(); }catch(e){ console.error('[enterApp:'+n+']', e); tkReportErr('enterApp:'+n, e); } };
+    S('rekening', function(){ refreshAccountSelectsAfterChange(); });
+    S('dropdown-utama', function(){
+      fillSelect('pg-untuk', DATA.untukSiapa);
+      fillSelect('pg-jenis', DATA.jenisPengeluaran); fillSelect('tt-catat-jenis', DATA.jenisPengeluaran);
+      fillSelect('tg-jenis', DATA.jenisTagihan); try{ tgFillKatPg(); }catch(e){}
+      fillSelect('inv-kategori', DATA.kategoriInventaris);
+    });
+    S('inventaris', function(){ try{ invUpdateRekomUmur(false); invUpdateWajarPreview(); }catch(e){} });
+    S('dropdown-lokasi', function(){
+      fillSelectWithBlank('inv-tempat-beli', DATA.tempatBeliInventaris, 'Belum diisi');
+      fillSelectWithBlank('inv-lokasi', DATA.lokasiInventaris, 'Belum diisi');
+      fillSelectWithBlank('ab-lokasi', DATA.lokasiInventaris, 'Belum diisi');
+      fillSelectWithBlank('bl-lokasi', DATA.lokasiInventaris, 'Belum diisi');
+    });
     // PENTING: dropdown dulu diisi saat halaman dibuka (sebelum data cloud dimuat, daftar masih kosong),
     // jadi harus diisi ulang di sini — kalau tidak "Sumber" pemasukan, item belanja, dll tampil kosong.
-    refreshFormSelectsAfterCategoryChange();
-    onSumberChange(); onItemChange();
-    onJenisChange();
-    runRecurringCheck();
-    try{ rekAutoAktifkan(); }catch(e){}
+    S('dropdown-kategori', function(){ refreshFormSelectsAfterCategoryChange(); });
+    S('sumber-item', function(){ onSumberChange(); onItemChange(); });
+    S('jenis', function(){ onJenisChange(); });
+    S('recurring', function(){ runRecurringCheck(); });
+    S('rek-aktif', function(){ rekAutoAktifkan(); });
     setTimeout(function(){ try{ if(!document.body.classList.contains('widget-mode')) rekSetupMaybe(); }catch(e){} }, 500);
-    var btn = document.getElementById('btn-toggle-saldo');
-    if(btn) btn.innerHTML = saldoHidden ? ICON_EYE_OFF : ICON_EYE;
-    if(window.location.hash==='#widget'){
-      document.body.classList.add('widget-mode');
-      go('widget');
-    } else if(/^#aset=/.test(window.location.hash)){
-      if(!invBukaDariLink()) go('dashboard');
-    } else {
-      go('dashboard');
-    }
-    renderDashboard();
-    renderAkunInfo();
+    S('tombol-saldo', function(){ var btn = document.getElementById('btn-toggle-saldo'); if(btn) btn.innerHTML = saldoHidden ? ICON_EYE_OFF : ICON_EYE; });
+    S('navigasi', function(){
+      if(window.location.hash==='#widget'){
+        document.body.classList.add('widget-mode');
+        go('widget');
+      } else if(/^#aset=/.test(window.location.hash)){
+        if(!invBukaDariLink()) go('dashboard');
+      } else {
+        go('dashboard');
+      }
+    });
+    S('dashboard', function(){ renderDashboard(); });
+    S('akun-info', function(){ renderAkunInfo(); });
   });
 }
 function showLoadingOverlay(msg){
@@ -8735,6 +8784,7 @@ function selEsc(v){ return String(v).replace(/&/g,'&amp;').replace(/"/g,'&quot;'
 function fillSelect(id, arr){
   var el = document.getElementById(id);
   if(!el) return;
+  if(!Array.isArray(arr)) arr = [];
   var html = '';
   for(var i=0;i<arr.length;i++){ html += '<option value="'+selEsc(arr[i])+'">'+selEsc(arr[i])+'</option>'; }
   if(id==='bl-item' || id==='rb-i-item'){
@@ -25873,6 +25923,16 @@ function renderGrafik(){
   renderChartPanel('belanja', 'chart-belanja', labels, dsBelanja, 'bar');
 
   }
+  if(want('stok')){
+  // 5b. Kinerja stok: pembelian vs stok keluar (HPP FIFO)
+  var _fk = null; try{ _fk = fifoHitung(); }catch(eFk){}
+  var dsStok = [
+    { label:'Pembelian stok', color:'#2DD4BF', data: BK.map(function(b){ var t=0; (DATA.belanja||[]).forEach(function(x){ if(x.item && x.tanggal>=b.start && x.tanggal<=b.end) t+=(+x.jumlah||0); }); return t; }) },
+    { label:'Stok keluar (HPP)', color:'#F59E0B', data: BK.map(function(b){ var t=0; (DATA.stokKeluar||[]).forEach(function(k,i){ if(k.item && !k.sesuai && k.tanggal>=b.start && k.tanggal<=b.end) t+=(_fk && _fk.cost ? (_fk.cost[i]||0) : 0); }); return t; }) }
+  ];
+  renderChartPanel('stok', 'chart-stok', labels, dsStok, 'bar');
+
+  }
   // 6. Pembelian & penjualan investasi per instrumen (bulanan)
   if(want('invbeli')){
   var dsInvBeli = INSTRUMEN_INVESTASI.map(function(ins,i){
@@ -27316,7 +27376,7 @@ if(document.readyState==='loading'){
   /* ===== Terjemahan tambahan (tahap 2) ===== */
   var X18 = {"Menu baru \"Rekonsiliasi Saldo\" (Pengaturan): cocokkan saldo di aplikasi dengan saldo asli tiap rekening. Kalau beda, bisa langsung disesuaikan lewat \"Koreksi Saldo\" yang hanya mengubah saldo rekening (tidak dihitung sebagai pemasukan/pengeluaran). Ada penanda kapan terakhir dicek. Grafik laporan PDF juga dirapikan: performa per minggu dan ranking kategori untuk periode 1 bulan.": "New \"Balance Reconciliation\" menu (Settings): match the balance in the app with the actual balance of each account. If they differ, you can adjust it right away via \"Balance Correction\", which only changes the account balance (not counted as income/spending). A marker shows when it was last checked. The PDF report charts were also tidied up: weekly performance and category ranking for 1-month periods.", "Ringkasan Analisis di Laporan sekarang berhalaman (4 poin per halaman, ada tombol Sebelumnya/Berikutnya) dan poin penting (bahaya/peringatan) tampil duluan, jadi halaman tidak memanjang ke bawah. Struk: catatan dibatasi 60 karakter dan field lain 36 karakter (dipotong dengan \"…\"), teks panjang otomatis turun baris, jadi hasil cetak tidak terpotong.": "The Analysis Summary in Reports is now paginated (4 points per page, with Previous/Next buttons) and important points (danger/warning) appear first, so the page no longer stretches downward. Receipt: notes are limited to 60 characters and other fields to 36 characters (truncated with \"…\"), and long text wraps automatically, so the printout is not cut off.", "Belanja per Item: tambah field \"Harga per Item (Rp)\" — isi Qty dan Harga per Item, kolom Jumlah (Rp) otomatis kehitung perkaliannya. Tetap bisa diedit manual kalau ada diskon.": "Shopping per Item: added a \"Price per Item (Rp)\" field — fill in Qty and Price per Item, and the Amount (Rp) column is calculated automatically. You can still edit it manually if there is a discount.", "Menu baru: Dana Titipan, terpisah dari Piutang & Hutang. Dana titipan adalah uang yang dititipkan orang lain ke kamu untuk disimpan/dibelikan sesuatu, bukan uang pinjaman — jadi tidak dianggap hutang karena kamu tidak berniat berhutang. Ada form catat, daftar, status Aktif/Dikembalikan, pengaruh ke saldo rekening, kartu ringkasan di Dashboard, dan pengingat jatuh tempo sendiri.": "New menu: Held Funds, separate from Receivables & Debts. Held funds are money that someone else entrusted to you to keep or buy something with, not a loan — so it is not counted as debt since you never intended to borrow. Includes a record form, a list, Active/Returned status, effect on account balance, a summary card on the Dashboard, and its own due-date reminders.", "Bikin target nabung (misal buat laptop, liburan, dana darurat). Pilih dulu target ini nanti jadi apa (Inventaris, Aset Biologis, Stok Barang, atau Pengeluaran Biasa). Begitu uangnya terkumpul penuh, otomatis dibayar dan dicatat sesuai pilihan itu.": "Create a savings goal (e.g. for a laptop, a holiday, an emergency fund). First choose what this goal becomes (Inventory, Biological Asset, Item Stock, or Regular Spending). Once the money is fully collected, it is paid and recorded automatically according to that choice.", "Simpan stok biji atau benih hasil panen / beli. Catat saat dipakai tanam atau dibuang, jadi sisa stok selalu jelas. Saat \"Pakai / Tanam\", biji bisa langsung dijadikan Aset Biologis.": "Store seed stock from harvests / purchases. Record when seeds are planted or discarded so the remaining stock is always clear. When you tap \"Use / Plant\", the seeds can be turned into a Biological Asset right away.", "Total Semua Target": "Total All Goals", "Per Kategori": "Per Category", "Masih kurang": "Still short by", "Lihat di daftar": "View in list", "Terkumpul": "Saved", "Sudah tercapai": "Achieved", "Lihat Struk": "View Receipt", "Bagi Pulsa": "Share Airtime", "Sendiri": "Myself", "Jumlah biji": "Seed quantity", "Dari bulan...": "From month...", "Edit / Update Nilai": "Edit / Update Value", "0 = tanpa limit": "0 = no limit", "🛡️ Tandai sebagai Dana Darurat": "🛡️ Mark as Emergency Fund", "cth: Apakah pengeluaran jajanku wajar untuk penghasilan segini?": "e.g.: Is my snack spending reasonable for this income?", "cth: dijemur 3 hari, dari pohon induk depan rumah": "e.g.: sun-dried 3 days, from the mother tree in front of the house", "(Tanpa kode)": "(No code)", "Rutin": "Regular"};
   for(var k18 in X18) if(!(k18 in D)) D[k18]=X18[k18];
-  var X19 = {"Tampilan & Bahasa":"Appearance & Language","Tema":"Theme","Animasi & efek visual":"Animations & visual effects","(bawaan: Mati)":"(default: Off)","Keuangan":"Finance","Data & Cadangan":"Data & Backup","Keamanan":"Security","Akun":"Account","Tema, animasi, mode layar, bahasa":"Theme, animations, screen mode, language","Analisis AI, rekening, kategori, akun":"AI analysis, accounts, categories, chart of accounts","Cadangan, arsip, sampah, cek akurasi":"Backup, archive, trash, accuracy check","Password, PIN, sidik jari":"Password, PIN, fingerprint","Keluar, hapus akun, reset data":"Log out, delete account, reset data","Mati":"Off","Hemat":"Lite","Penuh":"Full","Sistem":"System","Terang":"Light","Gelap":"Dark"};
+  var X19 = {"Tampilan & Bahasa":"Appearance & Language","Tema":"Theme","Animasi & efek visual":"Animations & visual effects","(bawaan: Mati)":"(default: Off)","Keuangan":"Finance","Data & Cadangan":"Data & Backup","Keamanan":"Security","Akun":"Account","Tema, animasi, mode layar, bahasa":"Theme, animations, screen mode, language","Analisis AI, rekening, kategori, akun":"AI analysis, accounts, categories, chart of accounts","Cadangan, arsip, sampah":"Backup, archive, trash, accuracy check","Password, PIN, sidik jari":"Password, PIN, fingerprint","Keluar, hapus akun, reset data":"Log out, delete account, reset data","Mati":"Off","Hemat":"Lite","Penuh":"Full","Sistem":"System","Terang":"Light","Gelap":"Dark"};
   for(var k19 in X19) if(!(k19 in D)) D[k19]=X19[k19];
   RXC = [["^(•\\s*)?Jatuh tempo (\\d+) hari lagi$", "$1Due in $2 days"], ["^(•\\s*)?Jatuh tempo besok$", "$1Due tomorrow"], ["^(•\\s*)?Jatuh tempo hari ini$", "$1Due today"], ["^(•\\s*)?Jatuh tempo (\\d.+)$", "$1Due $2"], ["^Total semua kategori • (\\d+) hari$", "Total all categories • $1 days"], ["^Tiap (\\d+) hari$", "Every $1 days"], ["^Tiap (\\d+) minggu$", "Every $1 weeks"], ["^Tiap (\\d+) bulan$", "Every $1 months"], ["^Tiap (\\d+) tahun$", "Every $1 years"], ["^(\\d+) target, (\\d+) sudah tercapai$", "$1 goals, $2 achieved"], ["^Tampilkan lebih banyak \\((\\d+) dari (\\d+)\\)$", "Show more ($1 of $2)"], ["^(.+) · kurang (.+)$", "$1 · short by $2"], ["^(.*)Target: (.+)$", "$1Target date: $2"], ["^(\\W*)Kantong: (.+)$", "$1Pocket: $2"], ["^(\\d+) kategori$", "$1 categories"], ["^1 categories$", "1 category"], ["^(\\d+) aset aktif$", "$1 active assets"], ["^sejak (\\d+)$", "since $1"], ["^(\\d+) th$", "$1 yrs"], ["^(\\d+) bulan terakhir$", "Last $1 months"], ["^(\\d+) hari terakhir$", "Last $1 days"], ["^Beli (Rp.+)$", "Buy $1"], ["^Jual (Rp.+)$", "Sell $1"], ["^Rutin (Rp.+)/hari$", "Regular $1/day"], ["^Sesekali/dadakan total (Rp.+)$", "Occasional/unexpected total $1"], ["^Realized Semua Waktu: (.+)$", "Realized All Time: $1"], ["^Masuk ke (.+)$", "Into $1"], ["^masuk ke (.+)$", "into $1"], ["^Nama orang ke-(\\d+)$", "Person $1 name"], ["^Belum ada (.+) yang dimiliki di (.+)$", "No $1 held at $2 yet"], ["^Cash / Tunai \\((\\d+)\\)$", "Cash ($1)"], ["^Investasi \\((\\d+)\\)$", "Investment ($1)"], ["^• \\(Tanpa kode\\)$", "• (No code)"]].map(function(a){ return [new RegExp(a[0]), a[1]]; }).concat(RXC);
   RXC = ([["^Dibayar (.+) dari (.+), \"(.+)\" masuk ke Stok Barang$", "Paid $1 from $2, \"$3\" added to Item Stock"], ["^Dibayar (.+) dari (.+), \"(.+)\" masuk ke Aset Biologis$", "Paid $1 from $2, \"$3\" added to Biological Assets"], ["^Dibayar (.+) dari (.+), \"(.+)\" masuk ke Inventaris$", "Paid $1 from $2, \"$3\" added to Inventory"], ["^(.+) ditandai sebagai Dana Darurat$", "$1 marked as Emergency Fund"], ["^Tanda Dana Darurat dilepas dari (.+)$", "Emergency Fund mark removed from $1"], ["^(\\d+) transaksi berulang otomatis tercatat: (.+), dll$", "$1 recurring transactions automatically recorded: $2, etc"], ["^(\\d+) transaksi berulang otomatis tercatat: (.+)$", "$1 recurring transactions automatically recorded: $2"], ["^Split bill tersimpan • (\\d+) orang dititipin$", "Split bill saved • $1 people recorded as held funds"], ["^(.+) dipakai (.+) • sisa (.+)$", "$1 used $2 • $3 left"], ["^sudah (\\d+)% budget$", "already $1% of budget"], ["^Lainnya \\((\\d+)\\)$", "Others ($1)"], ["^Saldo di Tumbuh Kaya sama dengan saldo aslimu \\((.+)\\)$", "The balance in Tumbuh Kaya equals your actual balance ($1)"], ["^Transfer diperbarui \\+ Biaya admin (.+)$", "Transfer updated + Admin fee $1"], ["^Tumbuh Kaya sekarang ada di versi (.+)$", "Tumbuh Kaya is now on version $1"], ["^Terjual (\\d+) (ekor|pohon|butir|lembar|botol|bungkus|ikat|karung|kaleng|lusin|Pcs|Kg|Gram)$", "Sold $1 $2"]]).map(function(a){ return [new RegExp(a[0]), a[1]]; }).concat(RXC);
@@ -39000,7 +39060,7 @@ if(typeof module!=='undefined') module.exports=KC;
 #ks-wrap .ks-tt{font-size:12px;font-weight:700;margin-bottom:6px}
 #ks-wrap .ks-bar{display:flex;height:10px;border-radius:6px;overflow:hidden;background:var(--line)}
 #ks-wrap .ks-leg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;margin:6px 0 4px}
-#ks-wrap .ks-tops{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}
+#ks-wrap .ks-mc{display:flex;align-items:flex-end;gap:6px;height:92px;margin:4px 0 2px}#ks-wrap .ks-mc>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}#ks-wrap .ks-mb{display:flex;align-items:flex-end;gap:2px;height:100%;width:100%;justify-content:center}#ks-wrap .ks-mb i{display:block;width:42%;max-width:14px;border-radius:4px 4px 0 0;min-height:2px}#ks-wrap .ks-mc small{font-size:10px;color:var(--text-2)}#ks-wrap .ks-lg2{display:flex;gap:12px;font-size:11px;color:var(--text-2);margin:4px 0 8px}#ks-wrap .ks-lg2 b{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}#ks-wrap .ks-go{display:block;width:100%;margin:10px 0;padding:9px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--primary);font:700 12.5px inherit;font-family:inherit;cursor:pointer}#ks-wrap .ks-clk{cursor:pointer;position:relative}#ks-wrap .ks-clk:active{opacity:.8}#ks-wrap .ks-more{font-size:11px;font-weight:700;color:var(--primary);margin-top:4px}.ks-ov{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}.ks-sh{width:100%;max-width:560px;max-height:82vh;display:flex;flex-direction:column;background:var(--surface,#121212);color:var(--text,#fff);border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));font-family:var(--font-body,inherit);animation:ksUp .25s ease-out}@keyframes ksUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}.ks-sh header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}.ks-sh h4{margin:0;font-size:16px}.ks-sh header small{display:block;color:var(--text-2);font-size:11.5px;margin-top:2px}.ks-x{border:0;background:var(--primary-dim);color:var(--text);width:32px;height:32px;border-radius:50%;font-size:16px;cursor:pointer;flex:none}.ks-tot{display:flex;justify-content:space-between;align-items:center;background:var(--primary-dim);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:13px}.ks-tot b{font-size:15px}.ks-ls{overflow-y:auto;flex:1;margin:0 -4px;padding:0 4px}.ks-r{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.ks-r:last-child{border-bottom:0}.ks-r .l{min-width:0}.ks-r .n{font-weight:700;font-size:13.5px;overflow:hidden;text-overflow:ellipsis}.ks-r .m{font-size:11.5px;color:var(--text-2);margin-top:2px}.ks-r .v{font-weight:700;font-size:13.5px;white-space:nowrap}.ks-empty{padding:24px 0;text-align:center;color:var(--text-2);font-size:13px}#ks-wrap .ks-tops{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}
 #ks-wrap .ks-top>div:not(.ks-tt){display:flex;justify-content:space-between;gap:8px;font-size:12.5px;margin-bottom:4px}
 #ks-wrap .ks-top span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(min-width:560px){#ks-wrap .ks-tops{grid-template-columns:1fr 1fr}}
@@ -39021,15 +39081,39 @@ if(typeof module!=='undefined') module.exports=KC;
   }
   function hitung(s, e){
     var f = null; try{ f = fifoHitung(); }catch(x){}
-    var r = { beli:0, nBeli:0, pakai:0, alasan:{}, jual:0, hppJual:0, buang:0, itemBeli:{}, itemPakai:{} };
+    var r = { beli:0, nBeli:0, pakai:0, alasan:{}, jual:0, hppJual:0, buang:0, itemBeli:{}, itemPakai:{}, lBeli:[], lPakai:[] };
     (DATA.belanja||[]).forEach(function(b){ if(!b.item || !b.tanggal || b.tanggal<s || b.tanggal>e) return; var j = +b.jumlah||0; if(j<=0) return;
-      r.beli += j; r.nBeli++; r.itemBeli[b.item] = (r.itemBeli[b.item]||0) + j; });
+      r.beli += j; r.nBeli++; r.itemBeli[b.item] = (r.itemBeli[b.item]||0) + j; r.lBeli.push({t:b.tanggal, item:b.item, qty:b.qty, sat:b.satuan, v:j, ket:[b.metode, b.lokasi].filter(Boolean).join(' · ')}); });
     (DATA.stokKeluar||[]).forEach(function(k, i){ if(!k.item || k.sesuai || !k.tanggal || k.tanggal<s || k.tanggal>e) return;
       var c = f && f.cost ? (f.cost[i]||0) : 0, a = k.alasan||'Lainnya';
-      r.pakai += c; r.alasan[a] = (r.alasan[a]||0) + c; r.itemPakai[k.item] = (r.itemPakai[k.item]||0) + c;
+      r.pakai += c; r.alasan[a] = (r.alasan[a]||0) + c; r.itemPakai[k.item] = (r.itemPakai[k.item]||0) + c; r.lPakai.push({t:k.tanggal, item:k.item, qty:k.qty, sat:k.satuan, v:c, ket:a+(k.ket?' · '+k.ket:'')});
       if(a==='Dijual'){ r.jual += +k.harga||0; r.hppJual += c; }
       if(a==='Rusak / Hilang' || a==='Kadaluarsa') r.buang += c; });
     return r;
+  }
+  function miniChart(){
+    var now = new Date(), M = [], names = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'], f = null; try{ f = fifoHitung(); }catch(e){}
+    for(var i=5;i>=0;i--){ var d = new Date(now.getFullYear(), now.getMonth()-i, 1), y = d.getFullYear(), m = d.getMonth()+1, pf = y+'-'+(m<10?'0':'')+m;
+      M.push({l:names[m-1], pf:pf, b:0, k:0}); }
+    (DATA.belanja||[]).forEach(function(x){ if(!x.item||!x.tanggal) return; M.forEach(function(o){ if(x.tanggal.slice(0,7)===o.pf) o.b += (+x.jumlah||0); }); });
+    (DATA.stokKeluar||[]).forEach(function(k,i){ if(!k.item||k.sesuai||!k.tanggal) return; M.forEach(function(o){ if(k.tanggal.slice(0,7)===o.pf) o.k += (f&&f.cost?(f.cost[i]||0):0); }); });
+    var mx = Math.max.apply(null, M.map(function(o){ return Math.max(o.b,o.k); }).concat([1]));
+    if(M.every(function(o){ return !o.b && !o.k; })) return '';
+    return '<div class="ks-tt" style="margin-top:4px">6 bulan terakhir</div><div class="ks-lg2"><span><b style="background:#2DD4BF"></b>Pembelian</span><span><b style="background:#F59E0B"></b>Stok keluar</span></div><div class="ks-mc">'+M.map(function(o){
+      return '<div title="'+o.l+': beli '+fmt(o.b)+' / keluar '+fmt(o.k)+'"><div class="ks-mb"><i style="height:'+Math.max(2,o.b/mx*100)+'%;background:#2DD4BF"></i><i style="height:'+Math.max(2,o.k/mx*100)+'%;background:#F59E0B"></i></div><small>'+o.l+'</small></div>'; }).join('')+'</div>'+
+      '<button type="button" class="ks-go" data-ks-go="1">Lihat grafik lengkap di Laporan</button>';
+  }
+  function rincian(kind){
+    var R = range(cur), a = hitung(R.s, R.e), isB = kind==='beli', L = (isB ? a.lBeli : a.lPakai).slice().sort(function(x,y){ return (y.t||'')<(x.t||'') ? -1 : (y.t||'')>(x.t||'') ? 1 : 0; });
+    var old = document.getElementById('ks-ov'); if(old) old.remove();
+    var ov = document.createElement('div'); ov.className = 'ks-ov'; ov.id = 'ks-ov';
+    var rows = L.length ? L.map(function(x){ var q = (x.qty ? x.qty+' '+(x.sat||'') : '').trim();
+      return '<div class="ks-r"><div class="l"><div class="n">'+itemHtml(x.item)+'</div><div class="m">'+tg(x.t)+(q?' · '+escapeHtml(q):'')+(x.ket?' · '+escapeHtml(x.ket):'')+'</div></div><div class="v">'+fmt(x.v)+'</div></div>'; }).join('') : '<div class="ks-empty">Belum ada transaksi pada periode ini.</div>';
+    ov.innerHTML = '<div class="ks-sh" role="dialog" aria-modal="true"><header><div><h4>'+(isB ? 'Rincian pembelian' : 'Rincian stok keluar')+'</h4><small>'+tg(R.s)+' – '+tg(R.e)+' · '+L.length+' transaksi'+(isB ? '' : ' · nilai HPP FIFO')+'</small></div><button type="button" class="ks-x" aria-label="Tutup">✕</button></header><div class="ks-tot"><span>Total</span><b>'+fmt(isB ? a.beli : a.pakai)+'</b></div><div class="ks-ls">'+rows+'</div></div>';
+    function tutup(){ ov.remove(); document.removeEventListener('keydown', esc); }
+    function esc(e){ if(e.key==='Escape') tutup(); }
+    ov.addEventListener('click', function(e){ if(e.target===ov || e.target.closest('.ks-x')) tutup(); });
+    document.addEventListener('keydown', esc); document.body.appendChild(ov);
   }
   function delta(a, b){ if(!(b>0)) return a>0 ? '<span class="ks-d">baru</span>' : ''; var d = (a-b)/b*100; if(Math.abs(d)<0.5) return '<span class="ks-d">tetap</span>';
     return '<span class="ks-d '+(d>0?'up':'down')+'">'+(d>0?'▲ ':'▼ ')+Math.abs(d).toFixed(0)+'%</span>'; }
@@ -39049,13 +39133,14 @@ if(typeof module!=='undefined') module.exports=KC;
     if(a.jual>0){ var lb = a.jual-a.hppJual; hl.push([lb>=0?'pos':'neg','💰 Penjualan stok '+fmt(a.jual)+' · '+(lb>=0?'laba kotor ':'rugi ')+fmt(Math.abs(lb))+(a.jual>0?' ('+(lb/a.jual*100).toFixed(0)+'% margin)':'')+'.']); }
     var naik = top(a.itemBeli, 50).map(function(x){ return [x[0], x[1], p.itemBeli[x[0]]||0]; }).filter(function(x){ return x[2]>0 && x[1]>=x[2]*1.5; })[0];
     if(naik) hl.push(['info','🔎 Belanja '+itemHtml(naik[0])+' naik '+((naik[1]/naik[2]-1)*100).toFixed(0)+'% dibanding periode sebelumnya.']);
-    var tile = function(l, v, d){ return '<div class="ks-tile"><div class="meta-sub">'+l+'</div><div class="ks-v">'+v+'</div>'+(d||'')+'</div>'; };
+    var tile = function(l, v, d, det){ return '<div class="ks-tile'+(det?' ks-clk':'')+'"'+(det?' role="button" tabindex="0" data-ks-det="'+det+'"':'')+'><div class="meta-sub">'+l+'</div><div class="ks-v">'+v+'</div>'+(d||'')+(det?'<div class="ks-more">Lihat rincian ›</div>':'')+'</div>'; };
     var al = top(a.alasan, 6), alC = {'Dipakai Sendiri':'var(--primary)','Dijual':'#22c55e','Rusak / Hilang':'#ef4444','Kadaluarsa':'#f59e0b','Lainnya':'#94a3b8'};
     var bar = a.pakai>0 ? '<div class="ks-bar">'+al.map(function(x){ return '<i style="width:'+(x[1]/a.pakai*100)+'%;background:'+(alC[x[0]]||'#94a3b8')+'"></i>'; }).join('')+'</div><div class="ks-leg">'+al.map(function(x){ return '<span><b style="color:'+(alC[x[0]]||'#94a3b8')+'">■</b> '+escapeHtml(x[0])+' '+fmt(x[1])+'</span>'; }).join('')+'</div>' : '';
     var list = function(t, m){ var x = top(m, 3); return x.length ? '<div class="ks-top"><div class="ks-tt">'+t+'</div>'+x.map(function(y, i){ return '<div><span>'+(i+1)+'. '+itemHtml(y[0])+'</span><b>'+fmt(y[1])+'</b></div>'; }).join('')+'</div>' : ''; };
     host.innerHTML = '<h3><span class="dot"></span>Kinerja Stok</h3>'+chips+
-      '<div class="ks-grid">'+tile('Pembelian', fmt(a.beli), delta(a.beli, p.beli)+'<div class="meta-sub">'+a.nBeli+' transaksi</div>')+
-      tile('Stok keluar (HPP)', fmt(a.pakai), delta(a.pakai, p.pakai))+'</div>'+
+      '<div class="ks-grid">'+tile('Pembelian', fmt(a.beli), delta(a.beli, p.beli)+'<div class="meta-sub">'+a.nBeli+' transaksi</div>', 'beli')+
+      tile('Stok keluar (HPP)', fmt(a.pakai), delta(a.pakai, p.pakai), 'pakai')+'</div>'+
+      miniChart()+
       hl.map(function(h){ return '<div class="ks-hl '+h[0]+'">'+h[1]+'</div>'; }).join('')+
       (bar ? '<div class="ks-tt" style="margin-top:10px">Stok keluar per alasan</div>'+bar : '')+
       '<div class="ks-tops">'+list('Paling banyak dibeli', a.itemBeli)+list('Paling banyak keluar', a.itemPakai)+'</div>'+
@@ -39065,7 +39150,8 @@ if(typeof module!=='undefined') module.exports=KC;
     var v = document.getElementById('view-stok-barang'); if(!v || document.getElementById('ks-wrap')) return;
     var hint = v.querySelector('.hint'), card = document.createElement('div'); card.className = 'card'; card.id = 'ks-wrap';
     if(hint && hint.parentNode) hint.parentNode.insertBefore(card, hint.nextSibling); else (v.querySelector('main')||v).appendChild(card);
-    card.addEventListener('click', function(e){ var b = e.target.closest('[data-ks]'); if(!b) return; cur = b.getAttribute('data-ks'); render(); });
+    card.addEventListener('keydown', function(e){ if((e.key==='Enter'||e.key===' ') && e.target.closest('[data-ks-det]')){ e.preventDefault(); rincian(e.target.closest('[data-ks-det]').getAttribute('data-ks-det')); } });
+    card.addEventListener('click', function(e){ var g = e.target.closest('[data-ks-go]'); if(g){ try{ go('grafik'); var sel = document.getElementById('lp-chart-pilih'); if(sel){ sel.value = 'stok'; sel.dispatchEvent(new Event('change',{bubbles:true})); } }catch(x){ console.error(x); } return; } var dt = e.target.closest('[data-ks-det]'); if(dt){ rincian(dt.getAttribute('data-ks-det')); return; } var b = e.target.closest('[data-ks]'); if(!b) return; cur = b.getAttribute('data-ks'); render(); });
   }
   var orig = window.renderStokBarangList;
   if(typeof orig==='function') window.renderStokBarangList = function(){ var r = orig.apply(this, arguments); try{ mount(); render(); }catch(e){ console.error('kinerja stok', e); } return r; };
@@ -39275,16 +39361,16 @@ html:not([data-theme="light"]) body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(
 html:not([data-theme="light"]) body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7):not(#zz8):not(#zz9) .empty.tk-empty .tk-e-btn{background:#1c1c1c !important; border:1px solid rgba(255,255,255,.14) !important; color:var(--text) !important;}
 </style>
 <style id="tk-warna-netral2">
-html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-sum .sr-s{background:#161616 !important; border:1px solid rgba(255,255,255,.09) !important; box-shadow:none !important;}
-html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-sum .sr-s:nth-child(n+2){background:#161616 !important; border-color:rgba(255,255,255,.09) !important;}
-html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-sum .sr-s:first-child{background:linear-gradient(135deg,#0F766E,#115E59) !important; border-color:transparent !important;}
-html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-chips:not(.sr-view) .sr-chip, html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-chips:not(.sr-view) .sr-chip:nth-child(n){--c:#2DD4BF; border:1px solid rgba(255,255,255,.10) !important; background:#161616 !important; color:var(--text) !important; box-shadow:none !important;}
-html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-chips:not(.sr-view) .sr-chip.on, html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-chips:not(.sr-view) .sr-chip.on:nth-child(n){background:#0F766E !important; border-color:#0F766E !important; color:#fff !important;}
-html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-chips.sr-view{background:#161616 !important; border:1px solid rgba(255,255,255,.09) !important;}
-html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-chips.sr-view .sr-chip.on{background:#0F766E !important; color:#fff !important;}
-html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .kt-bar .kt-add{border:1px dashed rgba(255,255,255,.25) !important; background:transparent !important;}
-html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .kt-emptycard{border:1px solid rgba(255,255,255,.09) !important; background:#161616 !important;}
-html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .kt-emptycard .kt-ec-ic{background:#222 !important; box-shadow:none !important;}
+html:not([data-theme="light"]) body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-sum .sr-s{background:#161616 !important; border:1px solid rgba(255,255,255,.09) !important; box-shadow:none !important;}
+html:not([data-theme="light"]) body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-sum .sr-s:nth-child(n+2){background:#161616 !important; border-color:rgba(255,255,255,.09) !important;}
+html:not([data-theme="light"]) body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-sum .sr-s:first-child{background:linear-gradient(135deg,#0F766E,#115E59) !important; border-color:transparent !important;}
+html:not([data-theme="light"]) body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-chips:not(.sr-view) .sr-chip, html:not([data-theme="light"]) body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-chips:not(.sr-view) .sr-chip:nth-child(n){--c:#2DD4BF; border:1px solid rgba(255,255,255,.10) !important; background:#161616 !important; color:var(--text) !important; box-shadow:none !important;}
+html:not([data-theme="light"]) body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-chips:not(.sr-view) .sr-chip.on, html:not([data-theme="light"]) body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-chips:not(.sr-view) .sr-chip.on:nth-child(n){background:#0F766E !important; border-color:#0F766E !important; color:#fff !important;}
+html:not([data-theme="light"]) body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-chips.sr-view{background:#161616 !important; border:1px solid rgba(255,255,255,.09) !important;}
+html:not([data-theme="light"]) body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-chips.sr-view .sr-chip.on{background:#0F766E !important; color:#fff !important;}
+html:not([data-theme="light"]) body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .kt-bar .kt-add{border:1px dashed rgba(255,255,255,.25) !important; background:transparent !important;}
+html:not([data-theme="light"]) body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .kt-emptycard{border:1px solid rgba(255,255,255,.09) !important; background:#161616 !important;}
+html:not([data-theme="light"]) body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .kt-emptycard .kt-ec-ic{background:#222 !important; box-shadow:none !important;}
 </style>
 <script id="tk-splash-js">
 (function(){
@@ -39334,7 +39420,7 @@ html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-sald
     });
     return true;
   }
-  var G={networth:['trendUp','#0F766E'],saldo:['u_wallet','#3B82F6'],ph:['transfer','#F59E0B'],titipan:['lock','#8B5CF6'],pemasukan:['arrowDown','#10B981'],pengeluaran:['arrowUp','#EF4444'],anakkat:['u_layers','#EC4899'],pasif:['dollar','#14B8A6'],belanja:['cart','#F97316'],invbeli:['inv_saham','#0EA5E9'],invjual:['inv_obligasi','#D97706'],invkinerja:['chart','#6366F1'],investasi:['inv_reksadana','#8B5CF6'],tagihan:['receipt','#E11D48']};
+  var G={networth:['trendUp','#0F766E'],saldo:['u_wallet','#3B82F6'],ph:['transfer','#F59E0B'],titipan:['lock','#8B5CF6'],pemasukan:['arrowDown','#10B981'],pengeluaran:['arrowUp','#EF4444'],anakkat:['u_layers','#EC4899'],pasif:['dollar','#14B8A6'],belanja:['cart','#F97316'],invbeli:['inv_saham','#0EA5E9'],invjual:['inv_obligasi','#D97706'],invkinerja:['chart','#6366F1'],investasi:['inv_reksadana','#8B5CF6'],tagihan:['receipt','#E11D48'],stok:['u_box','#14B8A6']};
   P.u_wallet='<path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h12.5v3"/><path d="M3.5 7.5V18A2 2 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 18.5 8H6a2.5 2.5 0 0 1-2.5-.5"/><circle cx="16" cy="14" r="1.2"/>';
   P.u_layers='<path d="M12 3 2.5 8 12 13l9.5-5z"/><path d="M2.5 12.5 12 17.5l9.5-5"/><path d="M2.5 17 12 22l9.5-5"/>';
   function tagG(s){ [].forEach.call(s.options,function(o){ var g=G[o.value]; if(g){ o.setAttribute('data-ic',g[0]); } }); reg(); }
@@ -39351,6 +39437,44 @@ html body #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-sald
   /* warna ikon per jenis satuan: patch jenisColor bila ada */
   var jc=window.jenisColor;
   window.jenisColor=function(x){ if(G[x]) return G[x][1]; var k=M[x]; if(k) return COL[k]; return typeof jc==='function'?jc.apply(this,arguments):'#7c6cff'; };
+})();
+</script>
+<style id="tk-inv-terang">
+html[data-theme="light"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7):not(#zz8):not(#zz9):not(#zz10):not(#zz11):not(#zz12):not(#zz13):not(#zz14):not(#zz15):not(#zz16):not(#zz17):not(#zz18):not(#zz19) #view-inventaris .card.inv-item-card:not(:has(input)):not(:has(.btn)), html[data-theme="light"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7):not(#zz8):not(#zz9):not(#zz10):not(#zz11):not(#zz12):not(#zz13):not(#zz14):not(#zz15):not(#zz16):not(#zz17):not(#zz18):not(#zz19) #view-inventaris .inv-item-card{background:#FFFFFF !important; background-image:none !important; color:var(--text) !important; border:1px solid rgba(15,118,110,.22) !important; box-shadow:0 1px 3px rgba(15,23,42,.06) !important;}
+html[data-theme="light"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7):not(#zz8):not(#zz9):not(#zz10):not(#zz11):not(#zz12):not(#zz13):not(#zz14):not(#zz15):not(#zz16):not(#zz17):not(#zz18):not(#zz19) #view-inventaris .inv-item-card *{color:inherit;}
+html[data-theme="light"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7):not(#zz8):not(#zz9):not(#zz10):not(#zz11):not(#zz12):not(#zz13):not(#zz14):not(#zz15):not(#zz16):not(#zz17):not(#zz18):not(#zz19) #view-inventaris .inv-item-card [style*="color:var(--text-2)"], html[data-theme="light"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7):not(#zz8):not(#zz9):not(#zz10):not(#zz11):not(#zz12):not(#zz13):not(#zz14):not(#zz15):not(#zz16):not(#zz17):not(#zz18):not(#zz19) #view-inventaris .inv-item-card [style*="color: var(--text-2)"]{color:#5B6472 !important;}
+html[data-theme="light"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7):not(#zz8):not(#zz9):not(#zz10):not(#zz11):not(#zz12):not(#zz13):not(#zz14):not(#zz15):not(#zz16):not(#zz17):not(#zz18):not(#zz19) #view-inventaris .inv-item-card .badge:not([style]), html[data-theme="light"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7):not(#zz8):not(#zz9):not(#zz10):not(#zz11):not(#zz12):not(#zz13):not(#zz14):not(#zz15):not(#zz16):not(#zz17):not(#zz18):not(#zz19) #view-inventaris .inv-item-card [class*="chip"], html[data-theme="light"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7):not(#zz8):not(#zz9):not(#zz10):not(#zz11):not(#zz12):not(#zz13):not(#zz14):not(#zz15):not(#zz16):not(#zz17):not(#zz18):not(#zz19) #view-inventaris .inv-item-card [class*="tag"]{background:rgba(15,118,110,.10) !important; color:#0F766E !important; border:1px solid rgba(15,118,110,.20) !important;}
+html[data-theme="light"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7):not(#zz8):not(#zz9):not(#zz10):not(#zz11):not(#zz12):not(#zz13):not(#zz14):not(#zz15):not(#zz16):not(#zz17):not(#zz18):not(#zz19) #view-inventaris .inv-item-card [style*="dashed"]{border-color:rgba(15,23,42,.18) !important;}
+html[data-theme="light"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7):not(#zz8):not(#zz9):not(#zz10):not(#zz11):not(#zz12):not(#zz13):not(#zz14):not(#zz15):not(#zz16):not(#zz17):not(#zz18):not(#zz19) #view-inventaris .inv-item-card [data-inv-action]{color:#0F766E !important;}
+html[data-theme="light"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7):not(#zz8):not(#zz9):not(#zz10):not(#zz11):not(#zz12):not(#zz13):not(#zz14):not(#zz15):not(#zz16):not(#zz17):not(#zz18):not(#zz19) #view-inventaris .inv-item-card [data-inv-action="hapus"], html[data-theme="light"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7):not(#zz8):not(#zz9):not(#zz10):not(#zz11):not(#zz12):not(#zz13):not(#zz14):not(#zz15):not(#zz16):not(#zz17):not(#zz18):not(#zz19) #view-inventaris .inv-item-card [data-inv-action="keluarkan"]{color:#DC2626 !important;}
+html[data-theme="light"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7):not(#zz8):not(#zz9):not(#zz10):not(#zz11):not(#zz12):not(#zz13):not(#zz14):not(#zz15):not(#zz16):not(#zz17):not(#zz18):not(#zz19) #view-inventaris .inv-item-card .inv-meta{color:#5B6472 !important;}
+</style>
+<style id="tk-sr-terang">html[data-theme="light"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7):not(#zz8):not(#zz9):not(#zz10):not(#zz11):not(#zz12):not(#zz13):not(#zz14):not(#zz15):not(#zz16):not(#zz17):not(#zz18):not(#zz19):not(#zz20):not(#zz21):not(#zz22):not(#zz23):not(#zz24):not(#zz25):not(#zz26):not(#zz27):not(#zz28):not(#zz29):not(#zz30):not(#zz31):not(#zz32):not(#zz33):not(#zz34):not(#zz35):not(#zz36):not(#zz37):not(#zz38):not(#zz39):not(#zz40) #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-chips.sr-view button.sr-chip.on{color:#fff !important; -webkit-text-fill-color:#fff !important;}</style>
+<style id="tk-sr-ukuran">
+html:not([data-layout="desktop"]) body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7):not(#zz8):not(#zz9):not(#zz10):not(#zz11):not(#zz12):not(#zz13):not(#zz14):not(#zz15):not(#zz16):not(#zz17):not(#zz18):not(#zz19):not(#zz20):not(#zz21):not(#zz22):not(#zz23):not(#zz24):not(#zz25):not(#zz26):not(#zz27):not(#zz28):not(#zz29):not(#zz30):not(#zz31):not(#zz32):not(#zz33):not(#zz34):not(#zz35):not(#zz36):not(#zz37):not(#zz38):not(#zz39):not(#zz40) #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-chips:not(.sr-view){gap:8px !important;}
+html:not([data-layout="desktop"]) body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7):not(#zz8):not(#zz9):not(#zz10):not(#zz11):not(#zz12):not(#zz13):not(#zz14):not(#zz15):not(#zz16):not(#zz17):not(#zz18):not(#zz19):not(#zz20):not(#zz21):not(#zz22):not(#zz23):not(#zz24):not(#zz25):not(#zz26):not(#zz27):not(#zz28):not(#zz29):not(#zz30):not(#zz31):not(#zz32):not(#zz33):not(#zz34):not(#zz35):not(#zz36):not(#zz37):not(#zz38):not(#zz39):not(#zz40) #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-chips:not(.sr-view) .sr-chip{min-height:0 !important; height:auto !important; padding:9px 6px !important; font-size:12.5px !important; border-radius:12px !important; white-space:nowrap !important;}
+html:not([data-layout="desktop"]) body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7):not(#zz8):not(#zz9):not(#zz10):not(#zz11):not(#zz12):not(#zz13):not(#zz14):not(#zz15):not(#zz16):not(#zz17):not(#zz18):not(#zz19):not(#zz20):not(#zz21):not(#zz22):not(#zz23):not(#zz24):not(#zz25):not(#zz26):not(#zz27):not(#zz28):not(#zz29):not(#zz30):not(#zz31):not(#zz32):not(#zz33):not(#zz34):not(#zz35):not(#zz36):not(#zz37):not(#zz38):not(#zz39):not(#zz40) #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-chips.sr-view{padding:4px !important; border-radius:14px !important;}
+html:not([data-layout="desktop"]) body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7):not(#zz8):not(#zz9):not(#zz10):not(#zz11):not(#zz12):not(#zz13):not(#zz14):not(#zz15):not(#zz16):not(#zz17):not(#zz18):not(#zz19):not(#zz20):not(#zz21):not(#zz22):not(#zz23):not(#zz24):not(#zz25):not(#zz26):not(#zz27):not(#zz28):not(#zz29):not(#zz30):not(#zz31):not(#zz32):not(#zz33):not(#zz34):not(#zz35):not(#zz36):not(#zz37):not(#zz38):not(#zz39):not(#zz40) #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-chips.sr-view .sr-chip{min-height:0 !important; height:auto !important; padding:9px 12px !important; font-size:13.5px !important; border-radius:11px !important;}
+html:not([data-layout="desktop"]) body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7):not(#zz8):not(#zz9):not(#zz10):not(#zz11):not(#zz12):not(#zz13):not(#zz14):not(#zz15):not(#zz16):not(#zz17):not(#zz18):not(#zz19):not(#zz20):not(#zz21):not(#zz22):not(#zz23):not(#zz24):not(#zz25):not(#zz26):not(#zz27):not(#zz28):not(#zz29):not(#zz30):not(#zz31):not(#zz32):not(#zz33):not(#zz34):not(#zz35):not(#zz36):not(#zz37):not(#zz38):not(#zz39):not(#zz40) #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-sum .sr-s{padding:10px 14px !important; border-radius:14px !important; min-height:0 !important;}
+html:not([data-layout="desktop"]) body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7):not(#zz8):not(#zz9):not(#zz10):not(#zz11):not(#zz12):not(#zz13):not(#zz14):not(#zz15):not(#zz16):not(#zz17):not(#zz18):not(#zz19):not(#zz20):not(#zz21):not(#zz22):not(#zz23):not(#zz24):not(#zz25):not(#zz26):not(#zz27):not(#zz28):not(#zz29):not(#zz30):not(#zz31):not(#zz32):not(#zz33):not(#zz34):not(#zz35):not(#zz36):not(#zz37):not(#zz38):not(#zz39):not(#zz40) #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-sum .sr-s:first-child{padding:12px 16px !important;}
+html:not([data-layout="desktop"]) body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7):not(#zz8):not(#zz9):not(#zz10):not(#zz11):not(#zz12):not(#zz13):not(#zz14):not(#zz15):not(#zz16):not(#zz17):not(#zz18):not(#zz19):not(#zz20):not(#zz21):not(#zz22):not(#zz23):not(#zz24):not(#zz25):not(#zz26):not(#zz27):not(#zz28):not(#zz29):not(#zz30):not(#zz31):not(#zz32):not(#zz33):not(#zz34):not(#zz35):not(#zz36):not(#zz37):not(#zz38):not(#zz39):not(#zz40) #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-sum .sr-s:first-child b{font-size:24px !important;}
+html:not([data-layout="desktop"]) body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7):not(#zz8):not(#zz9):not(#zz10):not(#zz11):not(#zz12):not(#zz13):not(#zz14):not(#zz15):not(#zz16):not(#zz17):not(#zz18):not(#zz19):not(#zz20):not(#zz21):not(#zz22):not(#zz23):not(#zz24):not(#zz25):not(#zz26):not(#zz27):not(#zz28):not(#zz29):not(#zz30):not(#zz31):not(#zz32):not(#zz33):not(#zz34):not(#zz35):not(#zz36):not(#zz37):not(#zz38):not(#zz39):not(#zz40) #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-sum .sr-s span{font-size:12.5px !important;}
+html:not([data-layout="desktop"]) body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7):not(#zz8):not(#zz9):not(#zz10):not(#zz11):not(#zz12):not(#zz13):not(#zz14):not(#zz15):not(#zz16):not(#zz17):not(#zz18):not(#zz19):not(#zz20):not(#zz21):not(#zz22):not(#zz23):not(#zz24):not(#zz25):not(#zz26):not(#zz27):not(#zz28):not(#zz29):not(#zz30):not(#zz31):not(#zz32):not(#zz33):not(#zz34):not(#zz35):not(#zz36):not(#zz37):not(#zz38):not(#zz39):not(#zz40) #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .sr-sum .sr-s:not(:first-child) b{font-size:15px !important;}
+html:not([data-layout="desktop"]) body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7):not(#zz8):not(#zz9):not(#zz10):not(#zz11):not(#zz12):not(#zz13):not(#zz14):not(#zz15):not(#zz16):not(#zz17):not(#zz18):not(#zz19):not(#zz20):not(#zz21):not(#zz22):not(#zz23):not(#zz24):not(#zz25):not(#zz26):not(#zz27):not(#zz28):not(#zz29):not(#zz30):not(#zz31):not(#zz32):not(#zz33):not(#zz34):not(#zz35):not(#zz36):not(#zz37):not(#zz38):not(#zz39):not(#zz40) #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .kt-bar .kt-add{padding:9px 16px !important; font-size:13px !important; min-height:0 !important;}
+html:not([data-layout="desktop"]) body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7):not(#zz8):not(#zz9):not(#zz10):not(#zz11):not(#zz12):not(#zz13):not(#zz14):not(#zz15):not(#zz16):not(#zz17):not(#zz18):not(#zz19):not(#zz20):not(#zz21):not(#zz22):not(#zz23):not(#zz24):not(#zz25):not(#zz26):not(#zz27):not(#zz28):not(#zz29):not(#zz30):not(#zz31):not(#zz32):not(#zz33):not(#zz34):not(#zz35):not(#zz36):not(#zz37):not(#zz38):not(#zz39):not(#zz40) #view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening#view-saldo-rekening #sr-body .kt-emptycard{padding:18px 16px !important;}
+</style>
+<script id="tk-splash-ov-js">
+(function(){
+  var INNER='<span class="sp-glow"></span><span class="sp-sp s1"></span><span class="sp-sp s2"></span><span class="sp-sp s3"></span><div class="sp-logo"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="spg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2DD4BF"/><stop offset="1" stop-color="#0F766E"/></linearGradient></defs><circle class="sp-track" cx="60" cy="60" r="55"/><circle class="sp-ring" cx="60" cy="60" r="55"/><g class="sp-badge"><rect x="24" y="24" width="72" height="72" rx="22" fill="url(#spg)"/><path class="sp-stem" d="M60 78V56" /><path class="sp-leaf l1" d="M60 59C60 46 50 41 40 42C40 53 48 60 60 59Z"/><path class="sp-leaf l2" d="M60 56C60 43 70 37 81 39C81 51 72 58 60 56Z"/></g></svg></div><div class="sp-name">Tumbuh Kaya<small><span class="sp-msg">Memuat aplikasi</span><i class="sp-dots"><b>.</b><b>.</b><b>.</b></i></small></div><div class="sp-bar"><i></i></div>';
+  var orig=window.showLoadingOverlay;
+  window.showLoadingOverlay=function(msg){
+    if(typeof orig==='function') orig.apply(this,arguments);
+    var el=document.getElementById('cloud-loading-overlay'); if(!el) return;
+    el.classList.remove('tk-skel'); el.classList.add('tk-splash-ov');
+    el.innerHTML=INNER.replace('id="spg"','id="spg2"').replace('url(#spg)','url(#spg2)');
+    var m=el.querySelector('.sp-msg'); if(m) m.textContent=String(msg||'Memuat').replace(/[.\u2026]+$/,'');
+    el.style.display='flex';
+  };
 })();
 </script>
 </body>
