@@ -4235,6 +4235,8 @@ body.tk-ready #app:not(.hidden) .view.active, body.tk-ready #screen-auth #auth-i
         <button type="button" class="btn ghost" id="btn-export-inv-qr" style="margin-top:0; flex:1; display:flex; align-items:center; justify-content:center; gap:8px; font-size:13px; padding:9px;"><span data-icon="fileText"></span>CSV No. Inventaris + QR</button>
         <button type="button" class="btn ghost" id="btn-cetak-inv-qr" style="margin-top:0; flex:1; display:flex; align-items:center; justify-content:center; gap:8px; font-size:13px; padding:9px;"><span data-icon="receipt"></span>Cetak Label QR</button>
       </div>
+      <button type="button" class="btn danger" id="btn-reset-inventaris" style="margin:0 0 12px; width:100%; font-size:13px; padding:9px;">Reset Semua Aset</button>
+      <div id="inv-drive-box" style="margin:0 0 12px;"></div>
       <input type="file" id="inv-import-file-input" accept=".csv,text/csv" style="display:none;">
       <div id="inv-list"></div>
     </div>
@@ -6727,7 +6729,8 @@ function tkStreamBytes(stream, input){
 function tkGzip(text){ return tkStreamBytes(new CompressionStream('gzip'), new TextEncoder().encode(text)); }
 function tkGunzip(bytes){ return tkStreamBytes(new DecompressionStream('gzip'), bytes).then(function(u){ return new TextDecoder().decode(u); }); }
 /* Baca isi dokumen server (gzip atau JSON biasa). Menolak dengan {tkKind:'corrupt'|'error'} supaya statusnya sama seperti dulu. */
-function tkDecodeDoc(sd){
+function tkDecodeDoc(sd){ return tkDecodeRaw(sd).then(invHydrate); }
+function tkDecodeRaw(sd){
   if(sd.json==='GZ1' && sd.gz){
     return tkGunzip(sd.gz.toUint8Array()).then(function(txt){
       var o; try{ o = JSON.parse(txt); }catch(e){ throw {tkKind:'corrupt'}; }
@@ -6762,8 +6765,8 @@ function loadDataFromCloud(){
   var _migrate = false; try{ _migrate = localStorage.getItem(GUEST_MIGRATE)==='1'; }catch(e){}
   var mkey = 'main-'+CURRENT_USER.id;
   function mirrorClean(base){ TKM.set(mkey, {json:JSON.stringify(DATA), base:base||null, sent:null, dirty:false, at:Date.now()}); }
-  function parseLocal(mir){ try{ return JSON.parse(mir.json); }catch(e){ return null; } }
-  return TKM.get(mkey).then(function(mir){
+  function parseLocal(mir){ try{ return invHydrate(JSON.parse(mir.json)); }catch(e){ return null; } }
+  return invCacheLoad().then(function(){ return TKM.get(mkey); }).then(function(mir){
     if(mir && !mir.json) mir = null;
     return tkFetchServer(!!mir).then(function(r){
       /* ---- offline / server tidak terjangkau: pakai salinan di HP ---- */
@@ -7024,7 +7027,7 @@ function saveData(){
   clearTimeout(_saveDataTimer);
   _saveDataPending = function(){
     var uid = CURRENT_USER.id;
-    var _js; try{ _js = JSON.stringify(DATA); }catch(e){ console.error(e); toast('Data tidak bisa disimpan (format data bermasalah)'); return; }
+    var _js; try{ _js = invSerialize(); }catch(e){ console.error(e); toast('Data tidak bisa disimpan (format data bermasalah)'); return; }
     /* tiap >60 detik (dan saat app dibuka lagi) cek dulu apakah perangkat lain menulis di sela waktu ini, supaya data lama tidak menimpa yang baru */
     if(Date.now() - (window.__tkCheckedAt||0) > 60000) window.__tkNeedCheck = true;
     var base = { nama: CURRENT_USER.nama, email: CURRENT_USER.email||'', updatedAt: Date.now() };
@@ -19407,6 +19410,129 @@ function invDelete(id){
     if(INVD_ID===id) go('inventaris');
   });
 }
+/* Reset semua aset inventaris (aktif + arsip), dengan konfirmasi dua langkah */
+function invResetSemua(){
+  if(DATA.invDrive && DATA.invDrive.mode==='partial'){ toast('Muat inventaris dari Drive dulu'); return; }
+  var n = (DATA.inventaris||[]).length;
+  if(!n){ toast('Belum ada aset untuk direset'); return; }
+  showConfirm('Reset semua aset inventaris ('+n+' aset, termasuk arsip)? Transaksi terkait (beli, jual, piutang, perbaikan) ikut terhapus, jadi saldo rekening akan berubah.', function(){
+    showConfirm('Hapus permanen '+n+' aset sekarang? Tindakan ini tidak bisa dibatalkan.', function(){
+      DATA.inventaris.forEach(function(x){
+        (x.perbaikan||[]).forEach(function(r){ removeDerivedFor(r.id); });
+        removeDerivedFor(x.id);
+      });
+      DATA.inventaris = [];
+      saveData();
+      invResetForm();
+      renderInventarisFilterKategori();
+      renderInventarisFilterTempatBeli();
+      renderInventarisFilterKondisi();
+      renderInventarisList();
+      renderPengeluaranList();
+      renderPemasukanList();
+      toast('Semua aset inventaris sudah direset');
+    }, 'Ya, Reset');
+  }, 'Lanjut Reset');
+}
+/* ============ INVENTARIS DI GOOGLE DRIVE ============
+   DATA.invDrive = {id, ver, mode}. mode: 'drive' (server tanpa inventaris), 'server' (belum terunggah, server masih menyimpan penuh),
+   'partial' (daftar di Drive belum termuat di HP ini). Server baru dikosongkan setelah isi di Drive diunggah DAN dicek. */
+var INVD_CACHE = null, _invBusy = false, _invTimer = null;
+function invCacheKey(){ return 'inv-'+((CURRENT_USER&&CURRENT_USER.id)||''); }
+function invCacheLoad(){ INVD_CACHE = null; return TKM.get(invCacheKey()).then(function(c){ INVD_CACHE = c||null; }, function(){}); }
+function invCacheSave(ver, text){ INVD_CACHE = { ver:ver, text:text }; return TKM.set(invCacheKey(), INVD_CACHE); }
+function invMerge(a, b){
+  var out = (a||[]).slice(), at = {};
+  out.forEach(function(x,i){ at[x.id] = i; });
+  (b||[]).forEach(function(x){ if(at[x.id]!==undefined) out[at[x.id]] = x; else out.push(x); });
+  return out;
+}
+function invHydrate(o){
+  var d = o && o.invDrive; if(!d || d.mode==='server') return o;
+  var local = Array.isArray(o.inventaris) ? o.inventaris : [];
+  if(INVD_CACHE && INVD_CACHE.ver===d.ver){
+    var list = JSON.parse(INVD_CACHE.text);
+    if(d.mode==='partial'){ o.inventaris = invMerge(list, local); d.mode = local.length ? 'server' : 'drive'; }
+    else o.inventaris = list;
+  } else d.mode = 'partial';
+  return o;
+}
+function invSerialize(){
+  var d = DATA.invDrive;
+  if(!d || d.mode==='partial') return JSON.stringify(DATA);
+  var synced = INVD_CACHE && INVD_CACHE.ver===d.ver && INVD_CACHE.text===JSON.stringify(DATA.inventaris);
+  d.mode = synced ? 'drive' : 'server';
+  if(!synced){ clearTimeout(_invTimer); _invTimer = setTimeout(function(){ invDriveSync(false); }, 2500); }
+  return synced ? JSON.stringify(Object.assign({}, DATA, { inventaris:[] })) : JSON.stringify(DATA);
+}
+function invDriveErr(e){ console.error(e); toast((e&&e.message) ? e.message : 'Google Drive gagal'); }
+/* Unggah lalu baca ulang untuk memastikan isinya sama. interactive=false: hanya jalan kalau izin Google masih aktif (tanpa pop-up). */
+function invDriveSync(interactive){
+  var d = DATA.invDrive;
+  if(!d || d.mode==='partial' || _invBusy) return;
+  if(!interactive && !window.TKDrive.hasToken()){ invDriveUI(); return; }
+  var text = JSON.stringify(DATA.inventaris), ver = Date.now(), uid = CURRENT_USER.id;
+  var isi = JSON.stringify({ app:'tumbuh-kaya-inventaris', ver:ver, inventaris:DATA.inventaris });
+  _invBusy = true; invDriveUI();
+  window.TKDrive.ensureFolder().then(function(folder){
+    return window.TKDrive.upload('inventaris-tumbuh-kaya.json', isi, d.id||null, folder);
+  }).then(function(f){
+    return window.TKDrive.download(f.id).then(function(back){
+      if(back!==isi) throw new Error('Isi file di Drive tidak sama, data tetap disimpan di server');
+      if(!CURRENT_USER || CURRENT_USER.id!==uid || DATA.invDrive!==d) return;
+      return invCacheSave(ver, text).then(function(){
+        d.id = f.id; d.ver = ver; d.mode = 'server';
+        saveData(); toast('Inventaris tersimpan di Google Drive');
+      });
+    });
+  }).catch(invDriveErr).then(function(){ _invBusy = false; invDriveUI(); });
+}
+function invDriveMuat(){
+  var d = DATA.invDrive; if(!d || _invBusy) return;
+  _invBusy = true; invDriveUI();
+  window.TKDrive.download(d.id).then(function(t){
+    var f = JSON.parse(t);
+    if(!f || f.app!=='tumbuh-kaya-inventaris' || !Array.isArray(f.inventaris) || f.ver<d.ver) throw new Error('File inventaris di Drive tidak cocok atau lebih lama');
+    if(DATA.invDrive!==d) return;
+    return invCacheSave(f.ver, JSON.stringify(f.inventaris)).then(function(){
+      DATA.inventaris = invMerge(f.inventaris, DATA.inventaris);
+      d.ver = f.ver; d.mode = 'server';
+      applyDataDefaults(); saveData();
+      renderInventarisFilterKategori(); renderInventarisFilterTempatBeli(); renderInventarisFilterKondisi(); renderInventarisList();
+      toast('Inventaris dimuat dari Drive');
+    });
+  }).catch(invDriveErr).then(function(){ _invBusy = false; invDriveUI(); });
+}
+function invDrivePindah(){
+  if(!(DATA.driveClientId||'').trim()){ toast('Isi Client ID Google dulu di menu Arsip Data Lama'); return; }
+  showConfirm('Pindahkan data inventaris ke Google Drive? Cadangan lengkap akan diunduh dulu. Perangkat lain perlu memuat inventaris dari Drive.', function(){
+    try{ exportDataBackup(); }catch(e){ console.error(e); }
+    DATA.invDrive = { id:null, ver:0, mode:'server' };
+    saveData(); invDriveSync(true);
+  }, 'Ya, Pindahkan');
+}
+function invDriveKembali(){
+  if(!DATA.invDrive || DATA.invDrive.mode==='partial'){ toast('Muat inventaris dari Drive dulu'); return; }
+  showConfirm('Kembalikan penyimpanan inventaris ke server? File di Drive tidak dihapus.', function(){
+    delete DATA.invDrive; saveData(); invDriveUI(); toast('Inventaris disimpan di server lagi');
+  }, 'Ya, Kembalikan');
+}
+function invDriveUI(){
+  var box = document.getElementById('inv-drive-box'); if(!box) return;
+  if(!CURRENT_USER || IS_GUEST){ box.innerHTML = ''; return; }
+  var d = DATA.invDrive;
+  function btn(fn, label){ return '<button type="button" class="btn ghost" onclick="'+fn+'" style="margin:8px 0 0; width:100%; font-size:13px; padding:9px;">'+label+'</button>'; }
+  var info, tombol = '';
+  if(_invBusy) info = 'Menghubungi Google Drive...';
+  else if(!d){ info = 'Inventaris disimpan di server.'; tombol = btn('invDrivePindah()', 'Pindahkan ke Google Drive'); }
+  else if(d.mode==='partial'){ info = '<b style="color:var(--danger);">Inventaris belum dimuat di HP ini.</b> Daftar dan total aset belum lengkap.'; tombol = btn('invDriveMuat()', 'Muat dari Google Drive'); }
+  else {
+    var ok = INVD_CACHE && INVD_CACHE.ver===d.ver && INVD_CACHE.text===JSON.stringify(DATA.inventaris);
+    info = ok ? 'Inventaris disimpan di Google Drive.' : 'Ada perubahan yang belum diunggah ke Drive (sementara masih aman di server).';
+    tombol = (ok ? '' : btn('invDriveSync(true)', 'Sinkronkan ke Drive')) + btn('invDriveKembali()', 'Kembalikan ke server');
+  }
+  box.innerHTML = '<div style="font-size:12px; color:var(--text-2); line-height:1.5;">'+info+'</div>'+tombol;
+}
 /* ============ LIHAT FOTO (lightbox) ============ */
 function bukaFotoLihat(src){
   if(!src) return;
@@ -20103,6 +20229,7 @@ function renderInventarisFilterKondisi(){
 var INV_LIMIT = 24, INV_SIG = '';
 document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-inv-more]'); if(b){ INV_LIMIT += 24; renderInventarisList(); } });
 function renderInventarisList(){
+  invDriveUI();
   var el = document.getElementById('inv-list');
   var totalEl = document.getElementById('inv-total-nilai');
   var countEl = document.getElementById('inv-total-count');
@@ -26383,6 +26510,7 @@ function wireEvents(){
   document.getElementById('btn-export-mutasi-csv').addEventListener('click', exportMutasiRekeningCSV);
   document.getElementById('btn-export-stok-csv').addEventListener('click', exportStokBarangCSV);
   document.getElementById('btn-export-inventaris-csv').addEventListener('click', exportInventarisCSV);
+  document.getElementById('btn-reset-inventaris').addEventListener('click', invResetSemua);
   document.getElementById('btn-export-asetbio-csv').addEventListener('click', exportAsetBioCSV);
   document.getElementById('btn-import-stok-csv').addEventListener('click', triggerImportStokCSV);
   document.getElementById('stok-import-file-input').addEventListener('change', function(){
@@ -26788,6 +26916,8 @@ if(document.readyState==='loading'){
     b.addEventListener('click', function(){ b.disabled = true; unggahAset().catch(fail).then(function(){ b.disabled = false; }); });
     ov.firstChild.appendChild(b);
   }
+
+  window.TKDrive = { ensureFolder:ensureFolder, upload:upload, download:download, hasToken:function(){ return !!tok && Date.now() < tokExp - 60000; } };
 
   function arsipMain(){
     var sc = scan(), thisY = new Date().getFullYear();
@@ -35440,6 +35570,11 @@ var TKM = (function(){
 
 /* Gabungkan data server (srv) dengan data lokal (loc): daftar disatukan tanpa duplikat, isian tunggal memakai versi lokal. */
 function tkMergeData(srv, loc){
+  var out = tkMergeRaw(srv, loc), a = srv && srv.invDrive, b = loc && loc.invDrive;
+  if(out.invDrive) out.invDrive.mode = ((a&&a.mode==='partial') || (b&&b.mode==='partial')) ? 'partial' : 'server';
+  return out;
+}
+function tkMergeRaw(srv, loc){
   var out = JSON.parse(JSON.stringify(srv || {}));
   Object.keys(loc || {}).forEach(function(k){
     var a = out[k], b = loc[k];
@@ -35549,7 +35684,7 @@ function tkSend(uid, js, payload){
       if(sd && sd.updatedAt && window.__tkBase && sd.updatedAt !== window.__tkBase && sd.updatedAt !== ts && mine.indexOf(sd.updatedAt) === -1){
         return tkDecodeDoc(sd).then(function(srv){
           tkBackupConflict(uid, js, srv);
-          DATA = tkMergeData(srv, JSON.parse(js)); applyDataDefaults();
+          DATA = tkMergeData(srv, invHydrate(JSON.parse(js))); applyDataDefaults();
           window.__tkBase = sd.updatedAt; window.__tkNeedCheck = false;
           toast('Perubahan offline digabung dengan data terbaru dari perangkat lain');
           try{ rebuildAccounts(); refreshAccountSelectsAfterChange(); renderDashboard(); renderAkunInfo(); }catch(e){}
