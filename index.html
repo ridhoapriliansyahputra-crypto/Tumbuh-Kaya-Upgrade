@@ -28673,8 +28673,8 @@ if(document.readyState==='loading'){
 })();
 </script>
 <style>
-.pk-ov{position:fixed;inset:0;z-index:300;background:rgba(5,5,5,.72);display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .22s}
-.pk-ov.on{opacity:1}
+.pk-ov{position:fixed;inset:0;z-index:300;background:rgba(5,5,5,.72);display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .22s}
+.pk-ov.on{opacity:1;pointer-events:auto}
 .pk-sheet{position:relative;width:100%;max-width:520px;max-height:80vh;max-height:80dvh;display:flex;flex-direction:column;background:radial-gradient(120% 60% at 50% 0%,rgba(45,212,191,.16),transparent 62%),var(--surface,#0e0e0e);color:var(--text,#fff);border-radius:28px 28px 0 0;border:1px solid var(--line,rgba(255,255,255,.1));border-bottom:none;box-shadow:0 -14px 56px rgba(0,0,0,.5);transform:translateY(100%);transition:transform .34s cubic-bezier(.16,1,.3,1);padding-bottom:max(14px,env(safe-area-inset-bottom,0px));overflow:hidden}
 .pk-ov.on .pk-sheet{transform:none}
 .pk-ov.drag .pk-sheet{transition:none}
@@ -32683,8 +32683,8 @@ html[data-layout="desktop"] #view-goals .field:has(#goal-jenis){grid-column:1 / 
 }
 </style>
 <style id="tk-datepicker-css">
-.dp-ov{position:fixed;inset:0;z-index:320;background:rgba(5,5,5,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .22s}
-.dp-ov.on{opacity:1}
+.dp-ov{position:fixed;inset:0;z-index:320;background:rgba(5,5,5,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .22s}
+.dp-ov.on{opacity:1;pointer-events:auto}
 .dp-sheet{width:100%;max-width:520px;max-height:92dvh;overflow:auto;background:var(--surface,#fff);color:var(--text,#111);border-radius:28px 28px 0 0;border:1px solid var(--line,rgba(127,127,127,.2));border-bottom:none;box-shadow:0 -14px 50px rgba(0,0,0,.35);padding:10px 20px calc(18px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .3s cubic-bezier(.16,1,.3,1);overscroll-behavior:contain}
 .dp-ov.on .dp-sheet{transform:none}
 .dp-grab{width:46px;height:5px;border-radius:5px;background:var(--line,rgba(127,127,127,.35));margin:0 auto 14px}
@@ -32751,10 +32751,12 @@ html[data-layout="desktop"] .dp-act button:hover{filter:brightness(.96)}
     var cur=parse(inp.value), td=today(), sel=cur?{y:cur.y,m:cur.m,d:cur.d}:null;
     var view={y:(cur||td).y, m:(cur||td).m}, mode='days';
     var min=inp.min||'', max=inp.max||'';
+    [].forEach.call(document.querySelectorAll('.dp-ov'),function(x){ if(!x.classList.contains('on')) x.remove(); });
+    if(document.querySelector('.dp-ov.on')) return;
     var ov=document.createElement('div'); ov.className='dp-ov';
     var sh=document.createElement('div'); sh.className='dp-sheet'; ov.appendChild(sh);
     var closed=false, layer=null;
-    function close(fromPop){ if(closed) return; closed=true; if(!fromPop && layer && window.TKLayer) TKLayer.release(layer); ov.classList.remove('on'); setTimeout(function(){ ov.remove(); },260); try{ inp.blur(); }catch(_){} }
+    function close(fromPop){ if(closed) return; closed=true; if(!fromPop && layer && window.TKLayer) TKLayer.release(layer); ov.classList.remove('on'); ov.style.pointerEvents='none'; setTimeout(function(){ try{ ov.remove(); }catch(_){} },260); setTimeout(function(){ try{ if(ov.parentNode) ov.remove(); }catch(_){} },900); try{ inp.blur(); }catch(_){} }
     function commit(v){
       if(inp.value!==v){ inp.value=v; inp.dispatchEvent(new Event('input',{bubbles:true})); inp.dispatchEvent(new Event('change',{bubbles:true})); }
     }
