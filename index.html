@@ -28686,7 +28686,7 @@ if(document.readyState==='loading'){
 })();
 </script>
 <style>
-.pk-ov{position:fixed;inset:0;z-index:300;background:rgba(5,5,5,.72);display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .22s}
+.pk-ov{position:fixed;inset:0;z-index:99980;background:rgba(5,5,5,.72);display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .22s}
 .pk-ov.on{opacity:1;pointer-events:auto}
 .pk-sheet{position:relative;width:100%;max-width:520px;max-height:80vh;max-height:80dvh;display:flex;flex-direction:column;background:radial-gradient(120% 60% at 50% 0%,rgba(45,212,191,.16),transparent 62%),var(--surface,#0e0e0e);color:var(--text,#fff);border-radius:28px 28px 0 0;border:1px solid var(--line,rgba(255,255,255,.1));border-bottom:none;box-shadow:0 -14px 56px rgba(0,0,0,.5);transform:translateY(100%);transition:transform .34s cubic-bezier(.16,1,.3,1);padding-bottom:max(14px,env(safe-area-inset-bottom,0px));overflow:hidden}
 .pk-ov.on .pk-sheet{transform:none}
@@ -28860,7 +28860,9 @@ if(document.readyState==='loading'){
   var s=target(e); if(s){ e.preventDefault(); s.blur(); try{ open(s); }catch(err){ [].forEach.call(document.querySelectorAll('.pk-ov'), function(x){ try{ x.remove(); }catch(_){} }); try{ console.error('picker', err); tkReportErr('picker', err); }catch(_){}
     /* cadangan: kalau menu buatan gagal, pakai dropdown bawaan browser untuk kolom ini */
     try{ s.dataset.nativePk='1'; setTimeout(function(){ try{ s.focus(); if(s.showPicker) s.showPicker(); }catch(_){} }, 30); }catch(_){} } return; }
-    try{ var _t=e.target; if(_t && _t.nodeType===1 && !(_t.closest&&_t.closest('.pk-ov,#tk-err-banner'))){ var _cs=getComputedStyle(_t); if(_cs.position==='fixed' && _t.offsetWidth>=innerWidth*0.9 && _t.offsetHeight>=innerHeight*0.6 && _t.tagName!=='NAV'){ tkReportErr('lapisan-menutupi', 'ketukan kena elemen <'+_t.tagName.toLowerCase()+'> id='+(_t.id||'-')+' class='+(_t.className||'-')); try{ _t.style.pointerEvents='none'; }catch(_){} } } }catch(_){}
+    /* Hanya mencatat lapisan "hantu" (menutupi layar tapi tak terlihat). Ketukan di latar popup yang terlihat itu normal.
+       JANGAN mengubah pointer-events di sini: elemen popup dipakai ulang, sentuhannya akan mati sampai aplikasi dimuat ulang. */
+    try{ var _t=e.target; if(_t && _t.nodeType===1 && !(_t.closest&&_t.closest('.pk-ov,.dp-ov,.modal-overlay,#ks-ov,#tk-err-banner'))){ var _cs=getComputedStyle(_t); if(_cs.position==='fixed' && (_cs.visibility==='hidden' || +_cs.opacity<0.05) && _t.offsetWidth>=innerWidth*0.9 && _t.offsetHeight>=innerHeight*0.6){ tkReportErr('lapisan-menutupi', 'ketukan kena elemen <'+_t.tagName.toLowerCase()+'> id='+(_t.id||'-')+' class='+(_t.className||'-')); } } }catch(_){}
     var z=e.target.closest&&e.target.closest('select');
     if(z && !z.multiple && !z.disabled && !z.options.length && typeof toast==='function'){ e.preventDefault(); z.blur(); toast('Daftar pilihan masih kosong — tambah dulu lewat Atur > Kelola Kategori'); } },true);
 })();
@@ -32697,7 +32699,7 @@ html[data-layout="desktop"] #view-goals .field:has(#goal-jenis){grid-column:1 / 
 }
 </style>
 <style id="tk-datepicker-css">
-.dp-ov{position:fixed;inset:0;z-index:320;background:rgba(5,5,5,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .22s}
+.dp-ov{position:fixed;inset:0;z-index:99981;background:rgba(5,5,5,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .22s}
 .dp-ov.on{opacity:1;pointer-events:auto}
 .dp-sheet{width:100%;max-width:520px;max-height:92dvh;overflow:auto;background:var(--surface,#fff);color:var(--text,#111);border-radius:28px 28px 0 0;border:1px solid var(--line,rgba(127,127,127,.2));border-bottom:none;box-shadow:0 -14px 50px rgba(0,0,0,.35);padding:10px 20px calc(18px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .3s cubic-bezier(.16,1,.3,1);overscroll-behavior:contain}
 .dp-ov.on .dp-sheet{transform:none}
@@ -39126,15 +39128,18 @@ if(typeof module!=='undefined') module.exports=KC;
   }
   function rincian(kind){
     var R = range(cur), a = hitung(R.s, R.e), isB = kind==='beli', L = (isB ? a.lBeli : a.lPakai).slice().sort(function(x,y){ return (y.t||'')<(x.t||'') ? -1 : (y.t||'')>(x.t||'') ? 1 : 0; });
-    var old = document.getElementById('ks-ov'); if(old) old.remove();
+    var old = document.getElementById('ks-ov'); if(old){ if(old._tutup) old._tutup(); else old.remove(); }
     var ov = document.createElement('div'); ov.className = 'ks-ov'; ov.id = 'ks-ov';
     var rows = L.length ? L.map(function(x){ var q = (x.qty ? x.qty+' '+(x.sat||'') : '').trim();
       return '<div class="ks-r"><div class="l"><div class="n">'+itemHtml(x.item)+'</div><div class="m">'+tg(x.t)+(q?' · '+escapeHtml(q):'')+(x.ket?' · '+escapeHtml(x.ket):'')+'</div></div><div class="v">'+fmt(x.v)+'</div></div>'; }).join('') : '<div class="ks-empty">Belum ada transaksi pada periode ini.</div>';
     ov.innerHTML = '<div class="ks-sh" role="dialog" aria-modal="true"><header><div><h4>'+(isB ? 'Rincian pembelian' : 'Rincian stok keluar')+'</h4><small>'+tg(R.s)+' – '+tg(R.e)+' · '+L.length+' transaksi'+(isB ? '' : ' · nilai HPP FIFO')+'</small></div><button type="button" class="ks-x" aria-label="Tutup">✕</button></header><div class="ks-tot"><span>Total</span><b>'+fmt(isB ? a.beli : a.pakai)+'</b></div><div class="ks-ls">'+rows+'</div></div>';
-    function tutup(){ ov.remove(); document.removeEventListener('keydown', esc); }
+    var layer = null;
+    function tutup(fromPop){ if(!ov.isConnected) return; ov.remove(); document.removeEventListener('keydown', esc); if(!fromPop && layer && window.TKLayer) TKLayer.release(layer); }
+    ov._tutup = tutup;
     function esc(e){ if(e.key==='Escape') tutup(); }
     ov.addEventListener('click', function(e){ if(e.target===ov || e.target.closest('.ks-x')) tutup(); });
     document.addEventListener('keydown', esc); document.body.appendChild(ov);
+    if(window.TKLayer) layer = TKLayer.open(function(){ tutup(true); });
   }
   function delta(a, b){ if(!(b>0)) return a>0 ? '<span class="ks-d">baru</span>' : ''; var d = (a-b)/b*100; if(Math.abs(d)<0.5) return '<span class="ks-d">tetap</span>';
     return '<span class="ks-d '+(d>0?'up':'down')+'">'+(d>0?'▲ ':'▼ ')+Math.abs(d).toFixed(0)+'%</span>'; }
@@ -39318,7 +39323,9 @@ html[data-layout="desktop"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz
   var done=new WeakSet(), timer=null;
   function walk(root){
     if(!root||!root.querySelectorAll) return;
-    var list=root.querySelectorAll('*');
+    var list=root.querySelectorAll('*'), ubah=[];
+    /* Tahap 1: BACA semua dulu. Tahap 2: TULIS sekaligus. Baca-tulis berselang-seling memaksa HP menghitung ulang
+       tampilan untuk tiap elemen, sehingga data banyak membekukan aplikasi (ketukan tidak direspons). */
     for(var i=0;i<list.length;i++){
       var el=list[i];
       if(done.has(el)) continue;
@@ -39332,8 +39339,9 @@ html[data-layout="desktop"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz
       done.add(el);
       var fs=parseFloat(getComputedStyle(el).fontSize);
       var k=String(+fs.toFixed(4));
-      if(MAP[k]) el.style.setProperty('font-size',MAP[k]+'px','important');
+      if(MAP[k]) ubah.push(el,MAP[k]+'px');
     }
+    for(var j=0;j<ubah.length;j+=2) ubah[j].style.setProperty('font-size',ubah[j+1],'important');
   }
   function run(){ timer=null; var v=document.querySelector('.view.active')||document.querySelector('.view[style*="block"]'); walk(v||document.body); }
   function sched(){ if(timer) return; timer=setTimeout(run,180); }
