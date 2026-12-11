@@ -5118,7 +5118,10 @@ function platformInvestasiList(keep){
   var hasil = dariKategori.slice();
   HYBRID_TABUNGAN_INVESTASI.forEach(function(a){ if(hasil.indexOf(a)===-1 && (!rekHidden(a) || a===keep)) hasil.push(a); });
   /* Semua rekening lain yang masih aktif (bank, e-wallet, dll) juga boleh dipilih sebagai platform, ditaruh setelah rekening investasi */
-  try{ accountsAktif().forEach(function(a){ if(hasil.indexOf(a)===-1) hasil.push(a); }); }catch(e){}
+  /* Pulsa Operator (My XL, BIMA Tri, dll) bukan sekuritas, kecuali sudah ada pembelian investasi tercatat di sana (biar tetap bisa dijual). */
+  var dipakai = {}; ((typeof DATA!=='undefined' && DATA.invbeli)||[]).forEach(function(r){ if(r && r.platform) dipakai[r.platform] = 1; });
+  try{ accountsAktif().forEach(function(a){ if(hasil.indexOf(a)===-1 && (ACCOUNT_CATEGORY[a]!=='pulsa' || dipakai[a])) hasil.push(a); }); }catch(e){}
+  if(keep && keep!=='Lainnya' && hasil.indexOf(keep)===-1) hasil.push(keep); /* nilai lama yang sedang diedit tetap utuh */
   hasil.push('Lainnya');
   return hasil;
 }
@@ -5441,7 +5444,23 @@ function rekeningUsedIn(acc){
     (DATA.rencanaBelanja||[]).some(function(r){ return r.metode===acc; });
 }
 /* Refresh semua dropdown "Rekening/Metode" di seluruh app setelah rekening ditambah/dihapus */
+/* Daftar Platform/Sekuritas ikut diisi ulang, supaya rekening yang ditutup/tidak dipakai tidak ikut muncul. */
+function isiUlangPlatform(){
+  var edit = typeof editState!=='undefined' && editState && /^inv/.test(editState.type||'');
+  ['ib-platform','ij-platform','rc-platform','goal-platform','dv-platform'].forEach(function(id){
+    var el = document.getElementById(id);
+    if(!el) return;
+    var cur = el.value, kosong = (el.options[0] && el.options[0].value==='') ? el.options[0].outerHTML : '';
+    var daftar = platformInvestasiList();
+    if(edit && cur && daftar.indexOf(cur)<0) daftar.push(cur); /* transaksi lama yang sedang diedit tetap utuh */
+    el.innerHTML = kosong + daftar.map(function(x){ return '<option value="'+escapeHtml(x)+'">'+escapeHtml(x)+'</option>'; }).join('');
+    if(cur && daftar.indexOf(cur)>-1) el.value = cur;
+    else if(kosong) el.value = '';
+    if(id==='ij-platform' && el.value!==cur){ try{ updateIjKodeOptions(''); }catch(e){} }
+  });
+}
 function refreshAccountSelectsAfterChange(){
+  try{ isiUlangPlatform(); }catch(e){ console.error('isiUlangPlatform', e); }
   ['tf-dari','tf-ke','pm-metode','pg-metode','pi-metode','ht-metode','ht-metode-bayar','tt-metode','tt-metode-bayar',
    'ib-metode','ij-metode','tg-metode','sb-metode','rc-metode','goal-rekening-tujuan'].forEach(function(id){
     var el = document.getElementById(id);
@@ -6080,6 +6099,7 @@ function fifoHitung(){
   var sig = fifoSig();
   if(_fifoCache.sig===sig && _fifoCache.val) return _fifoCache.val;
   var layers = {}, keluarIdx = {}, names = {}, cost = [], per = {}, EPS = 1e-9;
+  var asal = [], terpakai = [], sisaBeli = []; /* jejak FIFO: pengeluaran -> tanggal beli, pembelian -> tanggal pakai */
   DATA.belanja.forEach(function(b, i){
     if(!b.item) return;
     var q = qtyDasarBelanja(b); if(!(q>0)) return;
@@ -6106,16 +6126,18 @@ function fifoHitung(){
           if(pass===0 && l.tgl>tgl) break;
           ambil = Math.min(l.sisa, need);
           rp += ambil*l.unit; l.sisa = stokBulat(l.sisa-ambil); need = stokBulat(need-ambil);
+          (asal[e.i] = asal[e.i] || []).push(l.tgl);
+          (terpakai[l.i] = terpakai[l.i] || []).push({ k:e.i, tgl:tgl, qty:ambil });
         }
       }
       if(need>EPS){ rp += need*lastUnit; kurang = stokBulat(kurang+need); } /* keluar melebihi stok (data belanja diedit/dihapus): dinilai harga lapisan terakhir */
       cost[e.i] = rp;
     });
     var sisaQty = 0, sisaNilai = 0, tanpaHarga = 0;
-    L.forEach(function(l){ sisaQty += l.sisa; sisaNilai += l.sisa*l.unit; if(!l.harga) tanpaHarga += l.sisa; });
+    L.forEach(function(l){ sisaBeli[l.i] = l.sisa; sisaQty += l.sisa; sisaNilai += l.sisa*l.unit; if(!l.harga) tanpaHarga += l.sisa; });
     per[nama] = { stok:stokBulat(sisaQty-kurang), nilai:sisaNilai, kurang:kurang, tanpaHarga:stokBulat(tanpaHarga) };
   });
-  var val = { cost:cost, per:per };
+  var val = { cost:cost, per:per, asal:asal, terpakai:terpakai, sisaBeli:sisaBeli };
   _fifoCache = { sig:sig, val:val };
   return val;
 }
@@ -7318,7 +7340,7 @@ function enterApp(){
     S('sumber-item', function(){ onSumberChange(); onItemChange(); });
     S('jenis', function(){ onJenisChange(); });
     S('recurring', function(){ runRecurringCheck(); });
-    S('rek-aktif', function(){ rekAutoAktifkan(); });
+    S('rek-aktif', function(){ rekAutoAktifkan(); isiUlangPlatform(); });
     setTimeout(function(){ try{ if(!document.body.classList.contains('widget-mode')) rekSetupMaybe(); }catch(e){} }, 500);
     S('tombol-saldo', function(){ var btn = document.getElementById('btn-toggle-saldo'); if(btn) btn.innerHTML = saldoHidden ? ICON_EYE_OFF : ICON_EYE; });
     S('navigasi', function(){
@@ -39105,11 +39127,11 @@ if(typeof module!=='undefined') module.exports=KC;
   function hitung(s, e){
     var f = null; try{ f = fifoHitung(); }catch(x){}
     var r = { beli:0, nBeli:0, pakai:0, alasan:{}, jual:0, hppJual:0, buang:0, itemBeli:{}, itemPakai:{}, lBeli:[], lPakai:[] };
-    (DATA.belanja||[]).forEach(function(b){ if(!b.item || !b.tanggal || b.tanggal<s || b.tanggal>e) return; var j = +b.jumlah||0; if(j<=0) return;
-      r.beli += j; r.nBeli++; r.itemBeli[b.item] = (r.itemBeli[b.item]||0) + j; r.lBeli.push({t:b.tanggal, item:b.item, qty:b.qty, sat:b.satuan, v:j, ket:[b.metode, b.lokasi].filter(Boolean).join(' · ')}); });
+    (DATA.belanja||[]).forEach(function(b, bi){ if(!b.item || !b.tanggal || b.tanggal<s || b.tanggal>e) return; var j = +b.jumlah||0; if(j<=0) return;
+      r.beli += j; r.nBeli++; r.itemBeli[b.item] = (r.itemBeli[b.item]||0) + j; r.lBeli.push({i:bi, t:b.tanggal, item:b.item, qty:b.qty, sat:b.satuan, v:j, ket:[b.metode, b.lokasi].filter(Boolean).join(' · ')}); });
     (DATA.stokKeluar||[]).forEach(function(k, i){ if(!k.item || k.sesuai || !k.tanggal || k.tanggal<s || k.tanggal>e) return;
       var c = f && f.cost ? (f.cost[i]||0) : 0, a = k.alasan||'Lainnya';
-      r.pakai += c; r.alasan[a] = (r.alasan[a]||0) + c; r.itemPakai[k.item] = (r.itemPakai[k.item]||0) + c; r.lPakai.push({t:k.tanggal, item:k.item, qty:k.qty, sat:k.satuan, v:c, ket:a+(k.ket?' · '+k.ket:'')});
+      r.pakai += c; r.alasan[a] = (r.alasan[a]||0) + c; r.itemPakai[k.item] = (r.itemPakai[k.item]||0) + c; r.lPakai.push({i:i, t:k.tanggal, item:k.item, qty:k.qty, sat:k.satuan, v:c, ket:a+(k.ket?' · '+k.ket:'')});
       if(a==='Dijual'){ r.jual += +k.harga||0; r.hppJual += c; }
       if(a==='Rusak / Hilang' || a==='Kadaluarsa') r.buang += c; });
     return r;
@@ -39126,12 +39148,35 @@ if(typeof module!=='undefined') module.exports=KC;
       return '<div title="'+o.l+': beli '+fmt(o.b)+' / keluar '+fmt(o.k)+'"><div class="ks-mb"><i style="height:'+Math.max(2,o.b/mx*100)+'%;background:#2DD4BF"></i><i style="height:'+Math.max(2,o.k/mx*100)+'%;background:#F59E0B"></i></div><small>'+o.l+'</small></div>'; }).join('')+'</div>'+
       '<button type="button" class="ks-go" data-ks-go="1">Lihat grafik lengkap di Laporan</button>';
   }
+  /* Keterangan silang: baris pembelian -> kapan dipakai; baris stok keluar -> kapan dibeli (urutan FIFO). */
+  function ringkas(a){ return a.length>4 ? a.slice(0,3).concat('+'+(a.length-3)+' tanggal lain') : a; }
+  function jejak(x, isB){
+    var f = null; try{ f = fifoHitung(); }catch(e){}
+    if(!f) return [];
+    if(!isB){
+      var beli = (f.asal[x.i]||[]).filter(function(t, n, a){ return t && a.indexOf(t)===n; });
+      if(!beli.length) return ['Tanggal beli tidak tercatat'];
+      return ringkas(beli.map(function(t){ return 'Dibeli '+tg(t); }));
+    }
+    var b = DATA.belanja[x.i]||{}, sat = (+b.isi>0 && b.satuanIsi) ? b.satuanIsi : (b.satuan||''), per = {}, urut = [];
+    (f.terpakai[x.i]||[]).forEach(function(u){
+      var k = DATA.stokKeluar[u.k]||{}, key = u.tgl+'|'+(k.sesuai?1:0);
+      if(!per[key]){ per[key] = { tgl:u.tgl, sesuai:!!k.sesuai, qty:0 }; urut.push(key); }
+      per[key].qty = stokBulat(per[key].qty+u.qty);
+    });
+    var out = urut.map(function(key){ var u = per[key]; return (u.sesuai ? 'Disesuaikan ' : 'Dipakai ')+tg(u.tgl)+' ('+(u.qty+' '+sat).trim()+')'; });
+    var sisa = f.sisaBeli[x.i];
+    if(!out.length) return sisa===undefined ? [] : ['Belum dipakai'];
+    out = ringkas(out);
+    if(sisa>0) out.push('Sisa '+(sisa+' '+sat).trim());
+    return out;
+  }
   function rincian(kind){
     var R = range(cur), a = hitung(R.s, R.e), isB = kind==='beli', L = (isB ? a.lBeli : a.lPakai).slice().sort(function(x,y){ return (y.t||'')<(x.t||'') ? -1 : (y.t||'')>(x.t||'') ? 1 : 0; });
     var old = document.getElementById('ks-ov'); if(old){ if(old._tutup) old._tutup(); else old.remove(); }
     var ov = document.createElement('div'); ov.className = 'ks-ov'; ov.id = 'ks-ov';
     var rows = L.length ? L.map(function(x){ var q = (x.qty ? x.qty+' '+(x.sat||'') : '').trim();
-      return '<div class="ks-r"><div class="l"><div class="n">'+itemHtml(x.item)+'</div><div class="m">'+tg(x.t)+(q?' · '+escapeHtml(q):'')+(x.ket?' · '+escapeHtml(x.ket):'')+'</div></div><div class="v">'+fmt(x.v)+'</div></div>'; }).join('') : '<div class="ks-empty">Belum ada transaksi pada periode ini.</div>';
+      return '<div class="ks-r"><div class="l"><div class="n">'+itemHtml(x.item)+'</div><div class="m">'+(isB?'Dibeli ':'Keluar ')+tg(x.t)+(q?' · '+escapeHtml(q):'')+(x.ket?' · '+escapeHtml(x.ket):'')+'</div>'+jejak(x, isB).map(function(t, n){ return '<div class="m" style="margin-top:'+(n?1:4)+'px;font-weight:600;color:var(--text)">'+escapeHtml(t)+'</div>'; }).join('')+'</div><div class="v">'+fmt(x.v)+'</div></div>'; }).join('') : '<div class="ks-empty">Belum ada transaksi pada periode ini.</div>';
     ov.innerHTML = '<div class="ks-sh" role="dialog" aria-modal="true"><header><div><h4>'+(isB ? 'Rincian pembelian' : 'Rincian stok keluar')+'</h4><small>'+tg(R.s)+' – '+tg(R.e)+' · '+L.length+' transaksi'+(isB ? '' : ' · nilai HPP FIFO')+'</small></div><button type="button" class="ks-x" aria-label="Tutup">✕</button></header><div class="ks-tot"><span>Total</span><b>'+fmt(isB ? a.beli : a.pakai)+'</b></div><div class="ks-ls">'+rows+'</div></div>';
     var layer = null;
     function tutup(fromPop){ if(!ov.isConnected) return; ov.remove(); document.removeEventListener('keydown', esc); if(!fromPop && layer && window.TKLayer) TKLayer.release(layer); }
@@ -39588,5 +39633,29 @@ html[data-theme="light"] .acc-badge.img-square::after{box-shadow:inset 0 0 0 1px
   window.renderMerchantTeratas=function(){ mount(); render(); };
 })();
 </script>
+<style id="tk-left-noshrink">
+html[data-layout="desktop"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7) .dk-body > .dk-left > *{flex:0 0 auto !important; min-height:auto !important;}
+html[data-layout="desktop"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7) .dk-body > .dk-left{overflow-y:auto !important; overflow-x:hidden;}
+</style>
+<style id="tk-audit-desktop">
+html[data-theme="light"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7) #view-merchant-teratas .section-title{background:#0F766E !important; background-image:none !important; color:#fff !important; border-color:transparent !important;}
+html[data-theme="light"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7) #view-merchant-teratas .section-title [data-icon]{background:#ffffff2e !important; color:#fff !important; border-color:#ffffff55 !important;}
+html[data-layout="desktop"] #view-merchant-teratas main > .card{grid-column:1 / -1;}
+html[data-layout="desktop"] #view-merchant-teratas #mt-wrap{max-width:none;}
+html[data-layout="desktop"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7) #view-kelola-kategori .kk-section > .section-title{display:flex; align-items:center; gap:10px; border-radius:16px !important; padding:10px 14px !important; margin:8px 0 12px !important; box-sizing:border-box; width:100%;}
+</style>
+<style id="tk-warna-hidup">
+/* DARK: kedalaman halus, tidak lagi hitam-abu datar */
+html:not([data-theme="light"]) body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5){background-color:#0A0F0F !important; background-image:radial-gradient(900px 520px at 8% -8%, rgba(45,212,191,.13), transparent 62%), radial-gradient(800px 520px at 100% 105%, rgba(245,158,11,.07), transparent 60%), linear-gradient(180deg,#0B1112 0%,#080B0C 100%) !important; background-attachment:fixed !important;}
+html:not([data-theme="light"]) body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5) .view .card{background-image:linear-gradient(180deg,rgba(45,212,191,.045),rgba(255,255,255,0) 42%) !important; border-color:rgba(45,212,191,.16) !important;}
+html:not([data-theme="light"]) body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5) .view .section-title{background-image:linear-gradient(100deg,rgba(20,184,166,.30),rgba(20,184,166,.07) 70%) !important; border-color:rgba(45,212,191,.28) !important;}
+html:not([data-theme="light"]) body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5) .view .field input, html:not([data-theme="light"]) body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5) .view .field select{background-color:#0F1819 !important; border-color:rgba(45,212,191,.18) !important;}
+html:not([data-theme="light"]) body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5) .view .field input:focus, html:not([data-theme="light"]) body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5) .view .field select:focus{border-color:#2DD4BF !important; box-shadow:0 0 0 3px rgba(45,212,191,.16) !important;}
+/* LIGHT: krem lebih segar, kartu putih hangat, aksen teal terasa */
+html[data-theme="light"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5){background-image:radial-gradient(900px 520px at 6% -6%, rgba(20,184,166,.20), transparent 62%), radial-gradient(800px 520px at 100% 100%, rgba(245,158,11,.14), transparent 60%), linear-gradient(180deg,#F6F1E3 0%,#EDE5CE 100%) !important; background-attachment:fixed !important;}
+html[data-theme="light"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5) .view .card{background-color:#FFFDF7 !important; border-color:rgba(15,118,110,.20) !important; box-shadow:0 1px 2px rgba(60,50,20,.06), 0 6px 18px rgba(15,118,110,.07) !important;}
+html[data-theme="light"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5) .view .field input, html[data-theme="light"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5) .view .field select{background-color:#F3EEDD !important; border-color:#D9CFB0 !important;}
+html[data-theme="light"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5) .view .field input:focus, html[data-theme="light"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5) .view .field select:focus{border-color:#0F766E !important; box-shadow:0 0 0 3px rgba(20,184,166,.18) !important; background-color:#FFFFFF !important;}
+</style>
 </body>
 </html>
