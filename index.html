@@ -2792,7 +2792,8 @@ html[data-layout="desktop"] #view-keluar #pg-split-rows .split-row > .split-sub-
 
   <!-- ============ PIUTANG ============ -->
   <div class="view" id="view-piutang"><main>
-    <div class="section-title"><span data-icon="send"></span>Piutang (uang yang kamu pinjamkan)</div>
+    <div class="section-title"><span data-icon="send"></span>Piutang</div>
+    <div class="hint" style="margin:-6px 0 12px;">Uang yang kamu pinjamkan ke orang lain.</div>
     <div class="card">
       <div class="field"><label>Tanggal</label><input type="date" id="pi-tanggal"></div>
       <div class="field"><label>Metode</label><select id="pi-metode"></select></div>
@@ -2828,7 +2829,8 @@ html[data-layout="desktop"] #view-keluar #pg-split-rows .split-row > .split-sub-
 
   <!-- ============ HUTANG ============ -->
   <div class="view" id="view-hutang"><main>
-    <div class="section-title"><span data-icon="receive"></span>Hutang (uang yang kamu pinjam)</div>
+    <div class="section-title"><span data-icon="receive"></span>Hutang</div>
+    <div class="hint" style="margin:-6px 0 12px;">Uang yang kamu pinjam dari orang lain.</div>
     <div class="card">
       <div class="field"><label>Tanggal</label><input type="date" id="ht-tanggal"></div>
       <div class="field"><label>Uang Pinjaman Masuk ke Rekening</label><select id="ht-metode"></select></div>
@@ -3358,7 +3360,7 @@ html[data-layout="desktop"] #view-keluar #pg-split-rows .split-row > .split-sub-
     <div class="card" style="padding:10px;">
       <div class="lp-tabs">
         <button type="button" class="lp-tab active" data-lptab="analisis">Analisis</button>
-        <button type="button" class="lp-tab" data-lptab="rata">Rata-rata Harian</button>
+        <button type="button" class="lp-tab" data-lptab="rata">Rata-rata</button>
         <button type="button" class="lp-tab" data-lptab="kalk">Kalkulator</button>
         <button type="button" class="lp-tab" data-lptab="export">Export PDF</button>
       </div>
@@ -5287,7 +5289,7 @@ function jalankanCekAkurasi(){
     add('Nominal transaksi valid (angka, tidak negatif)', aneh===0, aneh ? aneh+' catatan nominalnya aneh' : 'semua valid');
     add('Tidak ada transaksi bertanggal jauh ke depan', depan===0, depan ? depan+' catatan bertanggal lebih dari 7 hari ke depan (salah tahun?)' : 'aman');
   }catch(err){ add('Validasi data', false, 'Gagal: '+err.message); }
-  var ars = (DATA.arsip||[]).map(function(e){ return e.tahun; });
+  var ars = (DATA.arsip||[]).filter(function(e){ return e.mode!=='ringkasan'; }).map(function(e){ return e.tahun; });
   if(ars.length) add('Tahun diarsipkan: '+ars.join(', '), true, 'Saldo/Net Worth di dalam tahun itu berupa perkiraan (proporsional hari); mulai tahun berikutnya akurat.', true);
   return hasil;
 }
@@ -12403,6 +12405,7 @@ function arsipSaldoEfektif(acc, lim){
   var tot = (DATA.saldoArsip||{})[acc] || 0;
   if(!lim || !DATA.arsip || !DATA.arsip.length) return tot;
   DATA.arsip.forEach(function(e){
+    if(e && e.mode==='ringkasan') return;
     var d = e && e.delta && e.delta[acc]; if(!d) return;
     var y = +e.tahun, awal = y+'-01-01', akhir = y+'-12-31';
     if(lim >= akhir) return;
@@ -12415,7 +12418,7 @@ function arsipSaldoEfektif(acc, lim){
 /* Apakah tanggal ini jatuh di dalam tahun yang sudah diarsipkan (saldo/kekayaan pada tanggal itu berupa perkiraan)? */
 function tanggalDiTahunArsip(tgl){
   var y = +String(tgl).slice(0,4);
-  return (DATA.arsip||[]).some(function(e){ return +e.tahun===y; });
+  return (DATA.arsip||[]).some(function(e){ return e.mode!=='ringkasan' && +e.tahun===y; });
 }
 /* Rekening yang punya "kantong" investasi sendiri: kategori Investasi atau bank hybrid (Krom, Jago, Seabank, Superbank).
    Di rekening begini, beli instrumen dengan platform = rekening yang sama hanya memindahkan uang ke kantong (total tidak berubah).
@@ -14026,6 +14029,7 @@ function renderRiwayat(){
     if(sampai && t.tanggal > sampai) return false;
     if(jenis!=='all' && t.type!==jenis) return false;
     if(!rwArahOk(t)) return false;
+    if((t.type==='transfer'||t.type==='pemasukan'||t.type==='pengeluaran') && DATA[t.type][t.index] && DATA[t.type][t.index].arsipRingkasan) return false;
     if(q){
       var haystack = (t.tipe+' '+t.label+' '+(t.ket||'')+' '+fmt(t.jumlah)+' '+String(t.jumlah)).toLowerCase();
       if(haystack.indexOf(q)===-1) return false;
@@ -14072,7 +14076,8 @@ function renderRiwayat(){
       }).join('');
     }
     function daysHtml(m){
-      var b = (!filtering && window.TKArsip && m.key < todayISO().slice(0,7))
+      var sudah = (DATA.arsip||[]).some(function(e){ return String(e.tahun)===m.key.slice(0,4) && (!e.bulan || ('0'+e.bulan).slice(-2)===m.key.slice(5,7)); });
+      var b = (!filtering && !sudah && window.TKArsip && m.key < todayISO().slice(0,7))
         ? '<button type="button" class="btn ghost rw-arsip" data-arsip-bln="'+m.key+'" style="width:100%; margin:10px 0 2px;">Pindahkan bulan ini ke Google Drive</button>' : '';
       return daysHtml0(m)+b;
     }
@@ -14122,6 +14127,7 @@ function exportRiwayatCSV(){
     if(sampai && t.tanggal > sampai) return false;
     if(jenis!=='all' && t.type!==jenis) return false;
     if(!rwArahOk(t)) return false;
+    if((t.type==='transfer'||t.type==='pemasukan'||t.type==='pengeluaran') && DATA[t.type][t.index] && DATA[t.type][t.index].arsipRingkasan) return false;
     if(q){
       var haystack = (t.tipe+' '+t.label+' '+(t.ket||'')+' '+fmt(t.jumlah)+' '+String(t.jumlah)).toLowerCase();
       if(haystack.indexOf(q)===-1) return false;
@@ -14607,7 +14613,7 @@ function buildAiPrompt(){
   var korPeriode = (DATA.koreksi||[]).filter(function(k){ return k.tanggal>=s && k.tanggal<=e; }).reduce(function(t,k){ return t+(k.jumlah||0); },0);
   if(korPeriode!==0) L.push(Q('- Ada koreksi saldo hasil rekonsiliasi '+fmt(korPeriode)+' di periode ini. Koreksi mengubah saldo rekening tapi BUKAN pemasukan/pengeluaran, jadi saldo tidak akan persis sama dengan pemasukan dikurangi pengeluaran.','- There are balance reconciliation adjustments of '+fmt(korPeriode)+' this period. They change account balances but are NOT income/expenses, so balances will not exactly equal income minus expenses.'));
   if(eFull<today) L.push(Q('- Periode ini sudah lewat. Bagian Hutang/Piutang/Tagihan/Titipan menunjukkan kondisi HARI INI, bukan kondisi pada '+fmtTglIndo(eFull)+', jadi jangan dipakai untuk menilai keadaan saat periode itu.','- This period is over. The Debts/Receivables/Bills/Held-funds section shows TODAY\'s status, not the status on '+fmtTglIndo(eFull)+', so do not use it to judge the situation back then.'));
-  var arsipTh = (DATA.arsip||[]).map(function(a){ return Number(a.tahun); }).filter(function(y){ return y>=+s.slice(0,4) && y<=+e.slice(0,4); });
+  var arsipTh = (DATA.arsip||[]).filter(function(a){ return a.mode!=='ringkasan'; }).map(function(a){ return Number(a.tahun); }).filter(function(y){ return y>=+s.slice(0,4) && y<=+e.slice(0,4); });
   if(arsipTh.length) L.push(Q('- Transaksi tahun '+arsipTh.join(', ')+' sudah diarsipkan (dipindah ke file arsip) sehingga tidak ikut dihitung di angka pemasukan/pengeluaran periode ini. Angka arus kas dan tren di periode itu tidak lengkap, dan saldo/kekayaan bersih di dalam tahun itu hanya perkiraan (dihitung proporsional hari). Jangan disimpulkan dari angka tersebut.','- Transactions of '+arsipTh.join(', ')+' were archived (moved to an archive file), so they are not counted in this period\'s income/expense figures. Cash flow and trend figures for that period are incomplete, and balances/net worth inside that year are only estimates (pro-rated by day). Do not draw conclusions from them.'));
   L.push(Q('- Hutang, piutang, tagihan belum lunas, dan dana titipan memakai status saat ini, bukan status pada akhir periode.','- Debts, receivables, unpaid bills, and held funds use current status, not status at the end of the period.'));
 
@@ -25793,7 +25799,7 @@ function renderNetWorth(year){
     if(tips.length){
       h += '<div class="nw-tips">'+tips.map(function(t){ return '<div>💡 '+t+'</div>'; }).join('')+'</div>';
     }
-    var arsipDlmRentang = (DATA.arsip||[]).map(function(e){ return +e.tahun; }).filter(function(y){ return y>=+(isTahun ? year : NW_RANGE.from.slice(0,4)) && y<=+(isTahun ? year : NW_RANGE.to.slice(0,4)); });
+    var arsipDlmRentang = (DATA.arsip||[]).filter(function(e){ return e.mode!=='ringkasan'; }).map(function(e){ return +e.tahun; }).filter(function(y){ return y>=+(isTahun ? year : NW_RANGE.from.slice(0,4)) && y<=+(isTahun ? year : NW_RANGE.to.slice(0,4)); });
     h += '<div class="sm-note">Aset biologis di bulan lalu diperkirakan bertahap dari modal awal ke nilai wajar. Inventaris memakai nilai setelah penyusutan. Dana titipan dikurangkan karena uangnya milik orang lain.'+(arsipDlmRentang.length ? ' <b>Tahun '+arsipDlmRentang.join(', ')+' sudah diarsipkan, jadi nilai di tahun itu berupa perkiraan.</b>' : '')+'</div></div>';
     brEl.innerHTML = h;
   }
@@ -26800,7 +26806,7 @@ if(document.readyState==='loading'){
     return set;
   }
   function eligible(r, refs){
-    if(!r || !r.tanggal) return false;
+    if(!r || !r.tanggal || r.arsipRingkasan) return false;
     for(var key in r){
       /* kunci relasi (linkId, splitId, titipanPindah, bareng, ...) = terhubung ke fitur lain, jangan diarsipkan */
       if(r[key]===undefined || r[key]===null || r[key]==='') continue;
@@ -26952,6 +26958,37 @@ if(document.readyState==='loading'){
   }
 
   /* ---------- proses arsip ---------- */
+  /* Ringkasan pengganti transaksi yang diarsipkan: satu baris per kombinasi kategori/rekening/merchant, nominalnya dijumlah.
+     Total per kategori, per rekening, dan saldo tetap sama, jadi Laporan dan insight tidak berubah. Detail harian, catatan, dan jam ada di file arsip. */
+  function buatRingkasan(data, per){
+    var out = { transfer:[], pemasukan:[], pengeluaran:[] }, lbl = per.length>4 ? labelPeriode(per) : per;
+    KOLEKSI.forEach(function(k){
+      var grup = {}, urut = [];
+      (data[k]||[]).forEach(function(r){
+        var kunci = {}, angka = {};
+        Object.keys(r).forEach(function(f){
+          if(f==='tanggal' || f==='jam' || f==='id' || f==='ket' || f==='kurs' || r[f]===undefined) return;
+          if(typeof r[f]==='number') angka[f] = r[f]; else kunci[f] = r[f];
+        });
+        var ks = JSON.stringify(kunci), g = grup[ks];
+        if(!g){ g = grup[ks] = { n:0, tgl:'', kunci:kunci, angka:{} }; urut.push(g); }
+        g.n++; if(String(r.tanggal) > g.tgl) g.tgl = String(r.tanggal);
+        Object.keys(angka).forEach(function(f){ g.angka[f] = (g.angka[f]||0) + angka[f]; });
+      });
+      urut.forEach(function(g){
+        var rec = {};
+        Object.keys(g.kunci).forEach(function(f){ rec[f] = g.kunci[f]; });
+        Object.keys(g.angka).forEach(function(f){ rec[f] = g.angka[f]; });
+        rec.tanggal = g.tgl;
+        rec.ket = T('Ringkasan arsip ','Archive summary ')+lbl+' • '+g.n+' '+T('transaksi','transactions');
+        rec.arsipRingkasan = per; rec.arsipJumlah = g.n;
+        if(rec.currency && rec.jumlahAsli) rec.kurs = rec.jumlah / rec.jumlahAsli;
+        if(k==='transfer' && typeof genId==='function') rec.id = genId('tf');
+        out[k].push(rec);
+      });
+    });
+    return out;
+  }
   function archiveYear(p, dest){
     p = String(p); var y = p.slice(0,4), m = p.length>4 ? p.slice(5,7) : '', per = m ? y+'-'+m : y;
     var sc = (m ? scanBulan()[per] : scan()[y]); if(!sc || !countOf(sc)){ toast(T('Tidak ada transaksi yang bisa diarsipkan','Nothing can be archived')); return Promise.resolve(); }
@@ -26992,7 +27029,8 @@ if(document.readyState==='loading'){
       /* ---- terapkan ke data utama, dengan pengecekan saldo ---- */
       var backup = {}; KOLEKSI.forEach(function(k){ backup[k] = DATA[k]; });
       var oldArsipSaldo = JSON.parse(JSON.stringify(DATA.saldoArsip||{}));
-      KOLEKSI.forEach(function(k){ var drop = new Set(data[k]); DATA[k] = DATA[k].filter(function(r){ return !drop.has(r); }); });
+      var ringkasanBaru = buatRingkasan(data, per);
+      KOLEKSI.forEach(function(k){ var drop = new Set(data[k]); DATA[k] = DATA[k].filter(function(r){ return !drop.has(r); }).concat(ringkasanBaru[k]); });
       var after = saldoMap(), delta = {};
       if(!DATA.saldoArsip) DATA.saldoArsip = {};
       ACCOUNTS.forEach(function(a){ var d = before[a] - after[a]; if(Math.abs(d) > 0.0001){ delta[a] = d; DATA.saldoArsip[a] = (DATA.saldoArsip[a]||0) + d; } });
@@ -27007,9 +27045,9 @@ if(document.readyState==='loading'){
       if(existing){
         KOLEKSI.forEach(function(k){ existing.jumlah[k] = (existing.jumlah[k]||0) + jumlah[k]; });
         Object.keys(delta).forEach(function(a){ existing.delta[a] = (existing.delta[a]||0) + delta[a]; });
-        existing.ringkas = res.ringkas; existing.file = res.file; existing.tanggal = todayISO();
+        existing.ringkas = res.ringkas; existing.file = res.file; existing.tanggal = todayISO(); existing.mode = 'ringkasan';
       } else {
-        var ent = { tahun:Number(y), jumlah:jumlah, ringkas:res.ringkas, delta:delta, file:res.file, lokasi:res.lokasi, tanggal:todayISO() };
+        var ent = { tahun:Number(y), jumlah:jumlah, ringkas:res.ringkas, delta:delta, file:res.file, lokasi:res.lokasi, tanggal:todayISO(), mode:'ringkasan' };
         if(m) ent.bulan = Number(m);
         DATA.arsip.push(ent);
       }
@@ -27022,7 +27060,8 @@ if(document.readyState==='loading'){
     return loadArsip(entry).then(function(a){
       var before = saldoMap(), totalBefore = totalOf(before);
       var oldArsipSaldo = JSON.parse(JSON.stringify(DATA.saldoArsip||{})), snap = {};
-      KOLEKSI.forEach(function(k){ snap[k] = DATA[k]; DATA[k] = DATA[k].concat(a[k]); });
+      var perKey = entry.bulan ? entry.tahun+'-'+('0'+entry.bulan).slice(-2) : String(entry.tahun);
+      KOLEKSI.forEach(function(k){ snap[k] = DATA[k]; DATA[k] = DATA[k].filter(function(r){ return r.arsipRingkasan!==perKey; }).concat(a[k]); });
       Object.keys(entry.delta||{}).forEach(function(acc){ DATA.saldoArsip[acc] = (DATA.saldoArsip[acc]||0) - entry.delta[acc]; });
       var after = saldoMap();
       var ok = ACCOUNTS.every(function(acc){ return Math.abs(after[acc] - before[acc]) < 0.5; });
@@ -27143,7 +27182,7 @@ if(document.readyState==='loading'){
       var y = el('ar-year').value, dest = (ov.querySelector('input[name="ar-dest"]:checked')||{}).value || 'lokal';
       if(dest==='drive' && !DATA.driveClientId){ toast(T('Isi Client ID Google dulu','Enter the Google Client ID first')); return; }
       var o = (y.length>4 ? scanBulan() : scan())[y], total = totalOf(saldoMap());
-      showConfirm(T('Arsipkan ','Archive ')+countOf(o)+T(' transaksi ',' transactions of ')+(y.length>4 ? labelPeriode(y) : T('tahun ','')+y)+' ('+LABEL.transfer[0]+' '+o.transfer.length+', '+LABEL.pemasukan[0]+' '+o.pemasukan.length+', '+LABEL.pengeluaran[0]+' '+o.pengeluaran.length+') '+T('ke ','to ')+(dest==='drive'?'Google Drive':T('file di perangkat','a file on this device'))+'? '+T('Total saldo tetap ','Total balance stays ')+fmt(total)+'. '+(o.kept?o.kept+' '+T('transaksi periode itu tetap di data utama karena terhubung ke fitur lain. ','transactions of that period stay in main data because they are linked to other features. '):'')+(y.length>4 ? T('Bulan ini tidak tampil di Riwayat dan Laporan sampai dikembalikan. ','This month will not show in History and Reports until restored. ') : '')+T('Cadangan lengkap akan diunduh dulu.','A full backup will be downloaded first.'), function(){
+      showConfirm(T('Arsipkan ','Archive ')+countOf(o)+T(' transaksi ',' transactions of ')+(y.length>4 ? labelPeriode(y) : T('tahun ','')+y)+' ('+LABEL.transfer[0]+' '+o.transfer.length+', '+LABEL.pemasukan[0]+' '+o.pemasukan.length+', '+LABEL.pengeluaran[0]+' '+o.pengeluaran.length+') '+T('ke ','to ')+(dest==='drive'?'Google Drive':T('file di perangkat','a file on this device'))+'? '+T('Total saldo tetap ','Total balance stays ')+fmt(total)+'. '+(o.kept?o.kept+' '+T('transaksi periode itu tetap di data utama karena terhubung ke fitur lain. ','transactions of that period stay in main data because they are linked to other features. '):'')+T('Detail transaksi pindah ke Drive dan tidak tampil di Riwayat. Ringkasan per kategori tetap tersimpan, jadi Laporan dan insight tidak berubah. ','Transaction details move to Drive and leave History. A per-category summary stays, so Reports and insights do not change. ')+T('Cadangan lengkap akan diunduh dulu.','A full backup will be downloaded first.'), function(){
         archiveYear(y, dest).then(function(r){ if(r){ toast(T('Selesai, ','Done, ')+r.n+T(' transaksi diarsipkan. Saldo tetap ',' transactions archived. Balance still ')+fmt(r.total)); refreshUI(); arsipMain(); } }).catch(fail);
       }, T('Ya, Arsipkan','Yes, Archive'));
     });
@@ -39779,36 +39818,39 @@ html[data-theme="light"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5) 
     sizes.sort(function(a,b){ return b[1]-a[1]; });
     var riw = baca();
     var prev = null; for(var i=riw.length-1;i>=0;i--){ if(riw[i].b!==u.bytes){ prev = riw[i]; break; } }
-    var html = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><div style="font-weight:800;font-size:17px">'+T('Ruang Server','Server Space')+'</div><span id="rs-x" style="cursor:pointer;font-size:20px;padding:4px 8px">✕</span></div>'+
-      '<div style="font-size:12.5px;color:var(--text-2)">'+T('Sisa ruang data akun ini','Free space left in this account')+'</div>'+
-      '<div style="font-size:30px;font-weight:800;margin:2px 0 8px;color:'+warna+'">'+kb(sisa)+' KB</div>'+
-      '<div style="height:12px;border-radius:99px;background:var(--line);overflow:hidden"><div style="height:100%;width:'+pct.toFixed(1)+'%;background:'+warna+'"></div></div>'+
-      '<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-2);margin-top:6px"><span>'+T('Terpakai ','Used ')+kb(u.bytes)+' KB ('+pct.toFixed(0)+'%)</span><span>'+T('Batas ','Limit ')+'~1000 KB</span></div>'+
-      '<div style="font-size:11.5px;color:var(--text-2);margin-top:6px;line-height:1.5">'+(u.nyata ? T('Ukuran nyata yang tersimpan di server (terkompresi), dari penyimpanan terakhir.','Actual compressed size stored on the server, from the last save.') : T('Perkiraan dari ukuran data di perangkat; angka server muncul setelah data tersimpan.','Estimate from on-device data size; the server figure appears after the next save.'))+'</div>';
+    function ic(n){ try{ return (window.ICONS && ICONS[n]) || ''; }catch(e){ return ''; } }
+    var IK = { pengeluaran:'receipt', pemasukan:'trendUp', transfer:'swap', belanja:'cart', stokKeluar:'archive', inventaris:'box', asetbio:'bio_sprout', panenAsetBio:'bio_sprout', invbeli:'trendUp', invjual:'trendUp', arsip:'archive', saldoArsip:'archive', goals:'target' };
+    var cls = pct<70 ? 'ok' : (pct<85 ? 'warn' : 'bad');
+    var status = pct<70 ? T('Lega','Plenty of room') : (pct<85 ? T('Mulai terisi','Getting full') : T('Hampir penuh','Almost full'));
+    var html = '<div class="rs-grab"></div><div class="rs-head"><span class="rs-hic">'+ic('box')+'</span><div class="rs-ttl">'+T('Ruang Server','Server Space')+'<small>'+T('Penyimpanan data akun','Account data storage')+'</small></div><button type="button" id="rs-x" class="rs-close" aria-label="Tutup">'+(ic('x')||'✕')+'</button></div>'+
+      '<div class="rs-hero '+cls+'"><div class="rs-lbl">'+T('Sisa ruang','Free space')+'<span class="rs-pill">'+status+'</span></div><div class="rs-big">'+kb(sisa)+' <small>KB</small></div>'+
+      '<div class="rs-bar"><i style="width:'+Math.max(2,pct).toFixed(1)+'%"></i></div>'+
+      '<div class="rs-row"><span>'+T('Terpakai ','Used ')+kb(u.bytes)+' KB ('+pct.toFixed(0)+'%)</span><span>'+T('Batas ','Limit ')+'~1000 KB</span></div></div>'+
+      '<div class="rs-note">'+(u.nyata ? T('Ukuran nyata di server (terkompresi), dari penyimpanan terakhir.','Actual compressed size on the server, from the last save.') : T('Perkiraan dari data di perangkat; angka server muncul setelah data tersimpan.','Estimate from on-device data; the server figure appears after the next save.'))+'</div>';
     if(prev){
       var d = prev.b - u.bytes, ada = Math.abs(d) >= 512;
-      html += '<div style="margin-top:12px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);font-size:12.5px;line-height:1.5">'+
-        T('Dibanding ','Compared to ')+'<b>'+esc(prev.l||tgl(prev.t))+'</b> ('+tgl(prev.t)+'): '+
-        (ada ? (d>0 ? '<b style="color:#16a34a">'+T('ruang bertambah longgar ','free space grew by ')+kb(d)+' KB</b>' : '<b style="color:#dc2626">'+T('ruang berkurang ','free space shrank by ')+kb(-d)+' KB</b>') : T('belum ada perubahan berarti.','no meaningful change yet.'))+
-        '<div style="color:var(--text-2);font-size:11.5px;margin-top:3px">'+T('Setelah memindahkan data ke Drive, tunggu beberapa detik lalu buka ulang menu ini.','After moving data to Drive, wait a few seconds then reopen this menu.')+'</div></div>';
+      html += '<div class="rs-cmp"><div>'+T('Dibanding ','Compared to ')+'<b>'+esc(prev.l||tgl(prev.t))+'</b> <span>('+tgl(prev.t)+')</span></div><div class="rs-d '+(ada?(d>0?'up':'down'):'')+'">'+
+        (ada ? (d>0 ? T('Ruang bertambah longgar ','Free space grew by ')+kb(d)+' KB' : T('Ruang berkurang ','Free space shrank by ')+kb(-d)+' KB') : T('Belum ada perubahan berarti.','No meaningful change yet.'))+'</div>'+
+        '<div class="rs-hint">'+T('Setelah memindahkan data ke Drive, tunggu beberapa detik lalu buka ulang menu ini.','After moving data to Drive, wait a few seconds then reopen this menu.')+'</div></div>';
     }
     if(sizes.length){
-      html += '<div style="font-weight:800;font-size:13.5px;margin:14px 0 6px">'+T('Pemakaian terbesar','Largest uses')+'</div>';
-      sizes.filter(function(x){ return x[1]>=1024; }).slice(0,6).forEach(function(x){
+      html += '<div class="rs-sec">'+T('Pemakaian terbesar','Largest uses')+'</div>';
+      var big = sizes.filter(function(x){ return x[1]>=1024; }).slice(0,6), mx = big.length ? big[0][1] : 1;
+      big.forEach(function(x){
         var p = tot ? x[1]/tot*100 : 0;
-        html += '<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-size:12.5px"><span>'+esc(NAMA[x[0]]||x[0])+'</span><b>'+kb(x[1])+' KB</b></div><div style="height:5px;border-radius:9px;background:var(--line);margin-top:3px;overflow:hidden"><i style="display:block;height:100%;width:'+p.toFixed(1)+'%;background:var(--primary)"></i></div></div>';
+        html += '<div class="rs-it"><span class="rs-ico">'+(ic(IK[x[0]]||'archive'))+'</span><div class="rs-in"><div class="rs-r1"><span>'+esc(NAMA[x[0]]||x[0])+'</span><b>'+kb(x[1])+' KB <em>'+p.toFixed(0)+'%</em></b></div><div class="rs-mini"><i style="width:'+Math.max(3,x[1]/mx*100).toFixed(1)+'%"></i></div></div></div>';
       });
-      html += '<div style="font-size:11px;color:var(--text-2)">'+T('Rincian ini ukuran mentah sebelum dikompres, jadi totalnya bisa lebih besar dari angka server.','These are raw sizes before compression, so the total can exceed the server figure.')+'</div>';
+      html += '<div class="rs-hint">'+T('Rincian ini ukuran mentah sebelum dikompres, jadi totalnya bisa lebih besar dari angka server.','These are raw sizes before compression, so the total can exceed the server figure.')+'</div>';
     }
     if(riw.length){
-      html += '<div style="font-weight:800;font-size:13.5px;margin:14px 0 6px">'+T('Riwayat pengukuran','Measurement history')+'</div>'+
-        riw.slice(-6).reverse().map(function(r){ return '<div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid var(--line)"><span>'+esc(r.l||'')+' <span style="color:var(--text-2)">'+tgl(r.t)+'</span></span><b>'+kb(r.b)+' KB</b></div>'; }).join('');
+      html += '<div class="rs-sec">'+T('Riwayat pengukuran','Measurement history')+'</div>'+
+        riw.slice(-6).reverse().map(function(r){ return '<div class="rs-h"><span>'+esc(r.l||'')+'<em>'+tgl(r.t)+'</em></span><b>'+kb(r.b)+' KB</b></div>'; }).join('');
     }
     ov = document.createElement('div'); ov.id = 'rs-ov';
-    ov.style.cssText = 'position:fixed;inset:0;z-index:99985;background:rgba(3,3,3,.72);display:flex;align-items:center;justify-content:center;padding:14px';
-    ov.innerHTML = '<div style="background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;width:100%;max-width:440px;max-height:90vh;overflow:auto;color:var(--text);box-shadow:var(--shadow)">'+html+'<button id="rs-save" type="button" style="margin-top:14px;width:100%;padding:10px;border-radius:12px;border:1px solid var(--ghost-border);background:var(--ghost-bg);color:var(--ghost-text);font-weight:700;font-size:13px;font-family:inherit;cursor:pointer">'+T('Catat ukuran sekarang','Record current size')+'</button></div>';
+    ov.innerHTML = '<div class="rs-sheet">'+html+'<button id="rs-arsip" type="button" class="rs-btn rs-btn2'+(pct>=70?' hot':'')+'">'+T('Arsipkan data lama ke Drive','Archive old data to Drive')+'</button><button id="rs-save" type="button" class="rs-btn rs-ghost">'+T('Catat ukuran sekarang','Record current size')+'</button></div>';
     ov.addEventListener('click', function(e){
-      if(e.target===ov || e.target.id==='rs-x'){ tutup(); return; }
+      if(e.target===ov || (e.target.closest && e.target.closest('#rs-x'))){ tutup(); return; }
+      if(e.target.id==='rs-arsip'){ tutup(); if(window.TKArsip) TKArsip.open(); return; }
       if(e.target.id==='rs-save'){ tkRuangCatat(T('Pengukuran manual','Manual reading')); buka(); }
     });
     document.body.appendChild(ov);
@@ -39819,5 +39861,171 @@ html[data-theme="light"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5) 
   document.addEventListener('click', function(e){ if(e.target && e.target.closest && e.target.closest('#btn-ruang-server')) buka(); });
 })();
 </script>
+<style id="rs-css">
+#rs-ov{position:fixed;inset:0;z-index:99985;background:rgba(3,6,6,.62);backdrop-filter:blur(3px);display:flex;align-items:flex-end;justify-content:center;animation:rsf .18s ease}
+@keyframes rsf{from{opacity:0}to{opacity:1}}@keyframes rsu{from{transform:translateY(28px);opacity:.4}to{transform:none;opacity:1}}
+#rs-ov .rs-sheet{width:100%;max-width:480px;max-height:90vh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0;padding:8px 16px 18px;box-shadow:0 -12px 40px rgba(0,0,0,.35);animation:rsu .24s ease}
+@media(min-width:700px){#rs-ov{align-items:center}#rs-ov .rs-sheet{border-radius:22px;border-bottom:1px solid var(--line)}}
+#rs-ov .rs-grab{width:38px;height:4px;border-radius:9px;background:var(--line);margin:2px auto 10px}
+#rs-ov .rs-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+#rs-ov .rs-hic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--primary-dim);color:#14B8A6;flex:none}
+#rs-ov .rs-hic svg,#rs-ov .rs-ico svg,#rs-ov .rs-close svg{width:20px;height:20px}
+#rs-ov .rs-ttl{flex:1;font-weight:800;font-size:17px;line-height:1.2}#rs-ov .rs-ttl small{display:block;font-weight:500;font-size:12px;color:var(--text-2);margin-top:2px}
+#rs-ov .rs-close{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--text);font-size:16px;display:grid;place-items:center;cursor:pointer;padding:0}
+#rs-ov .rs-hero{border-radius:18px;padding:14px;border:1px solid var(--line);background:linear-gradient(135deg,rgba(20,184,166,.16),rgba(20,184,166,.04));--c:#14B8A6;--c2:#2DD4BF}
+#rs-ov .rs-hero.warn{background:linear-gradient(135deg,rgba(245,158,11,.20),rgba(245,158,11,.05));--c:#F59E0B;--c2:#FBBF24}
+#rs-ov .rs-hero.bad{background:linear-gradient(135deg,rgba(239,68,68,.20),rgba(239,68,68,.05));--c:#EF4444;--c2:#F87171}
+#rs-ov .rs-lbl{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--text-2);font-weight:600}
+#rs-ov .rs-pill{font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px;background:var(--c);color:#06201d}
+#rs-ov .rs-big{font-size:36px;font-weight:800;line-height:1.1;margin:4px 0 10px;color:var(--c)}#rs-ov .rs-big small{font-size:15px;font-weight:700;color:var(--text-2)}
+#rs-ov .rs-bar{height:14px;border-radius:99px;background:rgba(127,127,127,.22);overflow:hidden}
+#rs-ov .rs-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--c),var(--c2));transition:width .5s}
+#rs-ov .rs-row{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--text-2);margin-top:8px}
+#rs-ov .rs-note,#rs-ov .rs-hint{font-size:12px;line-height:1.55;color:var(--text-2);margin-top:8px}
+#rs-ov .rs-cmp{margin-top:12px;padding:12px;border-radius:14px;border:1px solid var(--line);font-size:13px;line-height:1.5}
+#rs-ov .rs-cmp span{color:var(--text-2);font-size:12px}
+#rs-ov .rs-d{font-weight:800;margin-top:4px}#rs-ov .rs-d.up{color:#16A34A}#rs-ov .rs-d.down{color:#EF4444}
+#rs-ov .rs-sec{font-weight:800;font-size:14px;margin:18px 0 8px}
+#rs-ov .rs-it{display:flex;align-items:center;gap:12px;padding:8px 0}
+#rs-ov .rs-ico{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--primary-dim);color:#14B8A6;flex:none}
+#rs-ov .rs-in{flex:1;min-width:0}#rs-ov .rs-r1{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;font-weight:600}
+#rs-ov .rs-r1 b{font-weight:800}#rs-ov .rs-r1 em{font-style:normal;font-weight:600;font-size:11.5px;color:var(--text-2);margin-left:4px}
+#rs-ov .rs-mini{height:6px;border-radius:9px;background:rgba(127,127,127,.2);margin-top:6px;overflow:hidden}
+#rs-ov .rs-mini i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#14B8A6,#2DD4BF)}
+#rs-ov .rs-h{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:8px 0;border-bottom:1px solid var(--line)}
+#rs-ov .rs-h span{min-width:0}#rs-ov .rs-h em{display:block;font-style:normal;font-size:11.5px;color:var(--text-2)}
+#rs-ov .rs-btn{margin-top:16px;width:100%;padding:13px;border-radius:14px;border:0;background:#14B8A6;color:#06201d;font-weight:800;font-size:14px;font-family:inherit;cursor:pointer}
+</style>
+<script id="rs-menu-js">
+(function(){ function upd(){ try{ var el=document.querySelector('#btn-ruang-server .menu-sub'); if(!el||!window.TKRuang) return; var u=TKRuang.ukur(); var sisa=Math.max(0,1000*1024-u.bytes); var pct=u.bytes/(1000*1024)*100; el.textContent=Math.round(sisa/1024)+' KB tersisa'+(pct>=85?' · hampir penuh':''); }catch(e){} }
+ var og=window.go; if(typeof og==='function'){ window.go=function(t){ var r=og.apply(this,arguments); if(t==='pengaturan') setTimeout(upd,60); return r; }; } })();
+</script>
+<style id="ar-css">
+#arsip-overlay{align-items:flex-end !important;justify-content:center !important;padding:0 !important;background:rgba(3,6,6,.62) !important;backdrop-filter:blur(3px)}
+#arsip-overlay > div{max-width:480px !important;max-height:92vh !important;border-radius:22px 22px 0 0 !important;border-bottom:0 !important;padding:10px 16px 20px !important;animation:rsu .24s ease;position:relative}
+#arsip-overlay > div::before{content:"";display:block;width:38px;height:4px;border-radius:9px;background:var(--line);margin:0 auto 12px}
+@media(min-width:700px){#arsip-overlay{align-items:center !important;padding:14px !important}#arsip-overlay > div{border-radius:22px !important;border-bottom:1px solid var(--line) !important}}
+#arsip-overlay #ar-x{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:grid !important;place-items:center;font-size:15px !important;padding:0 !important}
+#arsip-overlay > div > div:first-of-type{font-size:inherit}
+#arsip-overlay .ar-hero{border-radius:16px;padding:12px 14px;margin:0 0 12px;border:1px solid var(--line);background:linear-gradient(135deg,rgba(20,184,166,.16),rgba(20,184,166,.04));--c:#14B8A6;--c2:#2DD4BF}
+#arsip-overlay .ar-hero.warn{background:linear-gradient(135deg,rgba(245,158,11,.20),rgba(245,158,11,.05));--c:#F59E0B;--c2:#FBBF24}
+#arsip-overlay .ar-hero.bad{background:linear-gradient(135deg,rgba(239,68,68,.20),rgba(239,68,68,.05));--c:#EF4444;--c2:#F87171}
+#arsip-overlay .ar-hero .r{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--text-2);font-weight:600}
+#arsip-overlay .ar-hero .r b{font-size:20px;color:var(--c);font-weight:800}
+#arsip-overlay .ar-hero .b{height:12px;border-radius:99px;background:rgba(127,127,127,.22);overflow:hidden;margin-top:8px}
+#arsip-overlay .ar-hero .b i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--c),var(--c2))}
+#arsip-overlay .ar-badge{display:inline-block;margin-left:8px;font-size:11px;font-weight:800;padding:2px 9px;border-radius:99px;background:#14B8A6;color:#06201d;vertical-align:middle}
+#arsip-overlay #ar-cid-save,#arsip-overlay #ar-go{background:#14B8A6 !important;color:#06201d !important}
+#arsip-overlay #ar-connect{border-color:#14B8A6 !important}
+body:has(#arsip-overlay) .toast,body:has(#rs-ov) .toast{bottom:auto !important;top:14px !important;z-index:100000 !important;font-size:12.5px !important;padding:8px 14px !important;border-radius:16px !important;max-width:min(92vw,420px) !important}
+#rs-ov .rs-btn2{background:var(--primary-dim);color:var(--text);border:1px solid var(--line)}
+#rs-ov .rs-btn2.hot{background:#14B8A6;color:#06201d;border:0}
+#rs-ov .rs-ghost{background:transparent;color:var(--text-2);border:1px solid var(--line);margin-top:8px;font-weight:700}
+.rw-arsip{background:var(--primary-dim) !important;border:1px dashed rgba(20,184,166,.5) !important;color:#14B8A6 !important;border-radius:14px !important;font-weight:700 !important;font-size:12.5px !important;padding:9px !important}
+</style>
+<script id="ar-js">
+(function(){
+ function dec(ov){
+  try{
+   var box=ov.firstChild; if(!box||box.__ar) return; box.__ar=1;
+   var m=(box.textContent||'').match(/([\d.]+)\s*KB\s*\/\s*~?1000/); var kbv=m?parseFloat(m[1]):0; var pct=Math.min(100,kbv/1000*100);
+   var cls=pct<70?'':(pct<85?' warn':' bad');
+   var h=document.createElement('div'); h.className='ar-hero'+cls;
+   h.innerHTML='<div class="r"><span>Sisa ruang data akun</span><b>'+Math.max(0,Math.round(1000-kbv))+' KB</b></div><div class="b"><i style="width:'+Math.max(2,pct).toFixed(1)+'%"></i></div><div class="r" style="margin-top:6px;font-size:12px"><span>Terpakai '+Math.round(kbv)+' KB ('+pct.toFixed(0)+'%)</span><span>Batas ~1000 KB</span></div>';
+   var intro=box.children[1]; if(intro) intro.insertAdjacentElement('afterend',h);
+   if(window.DATA&&DATA.driveFolderId){ var t=Array.from(box.querySelectorAll('div')).find(function(d){ return d.textContent==='Google Drive'; }); if(t){ var b=document.createElement('span'); b.className='ar-badge'; b.textContent='Terhubung ✓'; t.appendChild(b); } }
+  }catch(e){}
+ }
+ new MutationObserver(function(){ var o=document.getElementById('arsip-overlay'); if(o) dec(o); }).observe(document.body,{childList:true});
+})();
+</script>
+<style id="tk-polish-css">
+/* 4. Tab Laporan rata */
+#view-laporan .lp-tabs{display:grid !important;grid-template-columns:repeat(4,1fr);gap:4px;overflow:visible}
+#view-laporan .lp-tabs .lp-tab{white-space:nowrap;font-size:12px !important;padding:10px 2px !important;min-width:0;text-align:center}
+/* 6. Header Catat Transaksi seragam */
+html body:not(#zz1):not(#zz2):not(#zz3):not(#zz4) #view-catat main > .section-title{border-radius:16px !important;padding:11px 14px !important;margin:2px 0 14px !important;gap:9px}
+html body:not(#zz1):not(#zz2):not(#zz3):not(#zz4) #view-catat main > .section-title [data-icon]{width:32px !important;height:32px !important;border-radius:12px !important;background:#2DD4BF !important;color:#06201d !important;display:grid !important;place-items:center;flex:none}
+html body:not(#zz1):not(#zz2):not(#zz3):not(#zz4) #view-catat main > .section-title [data-icon] svg{width:18px !important;height:18px !important;display:block !important;color:#06201d !important;stroke:#06201d !important;fill:none !important;opacity:1 !important}
+html[data-theme="light"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4) #view-catat main > .section-title [data-icon] svg{color:#fff !important;stroke:#fff !important}
+html[data-theme="light"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4) #view-catat main > .section-title{background:#0F766E !important;color:#fff !important;border-color:transparent !important}
+html[data-theme="light"] body:not(#zz1):not(#zz2):not(#zz3):not(#zz4) #view-catat main > .section-title [data-icon]{background:#ffffff2e !important;color:#fff !important}
+/* 1. Filter Riwayat */
+#view-riwayat .rw-dates{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+#view-riwayat .rw-dates .field{margin:0;min-width:0}
+.tk-qd{display:flex;gap:6px;margin-top:6px}
+.tk-qd button{border:1px solid rgba(20,184,166,.5);background:transparent;color:#14B8A6;border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap;width:auto !important;min-width:0;line-height:1.4}
+.tk-mb{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px dashed rgba(20,184,166,.5);background:var(--primary-dim);color:#14B8A6;border-radius:14px;padding:11px 14px;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer;margin:2px 0 12px}
+.tk-mb .n{background:#14B8A6;color:#06201d;border-radius:99px;font-size:11px;padding:1px 8px;margin-left:6px}
+.tk-mb .ch{transition:transform .2s;display:inline-block}.tk-mb.on .ch{transform:rotate(180deg)}
+.tk-mbody{display:none}.tk-mbody.on{display:block}
+/* 7. Badge minus */
+.tk-minus{display:inline-block;font-size:11px;font-weight:800;padding:2px 9px;border-radius:99px;background:rgba(239,68,68,.92);color:#fff;margin:0 0 4px;letter-spacing:.2px}
+</style>
+<script id="tk-polish-js">
+(function(){
+ function $(i){ return document.getElementById(i); }
+ function labelOf(f){ var l=f.querySelector(':scope > label'); return l?l.textContent:''; }
+ /* 1. Riwayat: tanggal berdampingan + filter lanjutan dilipat */
+ function riwayat(){
+  var d1=$('rw-dari'), d2=$('rw-sampai'), jn=$('rw-jenis'), ar=$('rw-arah'), ur=$('rw-urut'); if(!d1||!d2||!jn||!ar||!ur||d1.__p) return; d1.__p=1;
+  var f1=d1.closest('.field'), f2=d2.closest('.field'), fj=jn.closest('.field'), fa=ar.closest('.field'), fu=ur.closest('.field');
+  var row=document.createElement('div'); row.className='rw-dates'; f1.parentNode.insertBefore(row,f1); row.appendChild(f1); row.appendChild(f2);
+  var btn=document.createElement('button'); btn.type='button'; btn.className='tk-mb'; btn.innerHTML='<span>Filter lanjutan<span class="n" style="display:none"></span></span><span class="ch">▾</span>';
+  var body=document.createElement('div'); body.className='tk-mbody'; fj.parentNode.insertBefore(btn,fj); fj.parentNode.insertBefore(body,fj); body.appendChild(fj); body.appendChild(fa); body.appendChild(fu);
+  function cnt(){ var n=(jn.value!=='all')+(ar.value!=='semua')+(ur.value!=='baru'); var b=btn.querySelector('.n'); b.style.display=n?'inline':'none'; b.textContent=n; if(n&&!body.classList.contains('on')){ body.classList.add('on'); btn.classList.add('on'); } }
+  btn.addEventListener('click',function(){ body.classList.toggle('on'); btn.classList.toggle('on'); });
+  [jn,ar,ur].forEach(function(e){ e.addEventListener('change',cnt); }); cnt();
+ }
+ /* 2. Form panjang: kolom opsional dilipat */
+ function lipat(vid){
+  var v=$('view-'+vid); if(!v||v.__l) return;
+  var card=v.querySelector('.card'); if(!card) return; v.__l=1;
+  var btnSimpan=Array.from(card.children).filter(function(e){ return e.tagName==='BUTTON'&&/btn/.test(e.className); }).pop(); if(!btnSimpan) return;
+  var opts=Array.from(card.children).filter(function(e){ return e.classList.contains('field') && /opsional|optional/i.test(labelOf(e)); });
+  if(opts.length<2) return;
+  var mb=document.createElement('button'); mb.type='button'; mb.className='tk-mb'; mb.innerHTML='<span>Opsi lanjutan <span style="font-weight:500;opacity:.8">('+opts.length+' kolom)</span><span class="n" style="display:none"></span></span><span class="ch">▾</span>';
+  var body=document.createElement('div'); body.className='tk-mbody'; card.insertBefore(mb,btnSimpan); card.insertBefore(body,btnSimpan); opts.forEach(function(f){ body.appendChild(f); });
+  function filled(){ return opts.some(function(f){ var i=f.querySelector('input,select,textarea'); return i && i.value && i.value!=='0'; }); }
+  function chk(){ var n=opts.filter(function(f){ var i=f.querySelector('input,select,textarea'); return i && i.value && i.value!=='0'; }).length; var b=mb.querySelector('.n'); b.style.display=n?'inline':'none'; b.textContent=n+' terisi'; if(n&&!body.classList.contains('on')){ body.classList.add('on'); mb.classList.add('on'); } }
+  mb.addEventListener('click',function(){ body.classList.toggle('on'); mb.classList.toggle('on'); });
+  v.addEventListener('click',function(){ setTimeout(chk,120); }); v.addEventListener('input',chk); chk();
+ }
+ /* 3. Tombol cepat tanggal */
+ function qd(){
+  document.querySelectorAll('input[type="date"]').forEach(function(i){
+   if(i.__qd) return; var f=i.closest('.field'); if(!f) return;
+   var ok=/opsional|optional/i.test(labelOf(f)) || i.id==='rw-dari' || i.id==='rw-sampai'; if(!ok) return; i.__qd=1;
+   var w=document.createElement('div'); w.className='tk-qd'; w.innerHTML='<button type="button" data-q="h">Hari ini</button><button type="button" data-q="k">Kosongkan</button>';
+   w.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var d=new Date(); var iso=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); i.value=b.getAttribute('data-q')==='h'?iso:''; ['input','change'].forEach(function(t){ i.dispatchEvent(new Event(t,{bubbles:true})); }); });
+   i.insertAdjacentElement('afterend',w);
+  });
+ }
+ /* 7. Badge saldo minus di Dashboard */
+ function minus(){
+  var t=$('db-total'); if(!t) return; var b=$('tk-minus-b'); var neg=/^\s*-/.test(t.textContent||'');
+  if(neg&&!b){ b=document.createElement('div'); b.id='tk-minus-b'; b.className='tk-minus'; b.textContent='Saldo minus — cek rekening'; t.parentNode.insertBefore(b,t); }
+  else if(!neg&&b){ b.remove(); }
+ }
+ /* 8. Dropdown kosong diberi petunjuk */
+ function kosong(){
+  document.querySelectorAll('.view select').forEach(function(sel){
+   if(sel.options.length===0){ var o=document.createElement('option'); o.value=''; o.textContent='Belum ada pilihan'; o.setAttribute('data-tk-ph','1'); sel.appendChild(o); }
+  });
+ }
+ function run(){ try{ riwayat(); ['hutang','piutang','titipan','tagihan'].forEach(lipat); qd(); minus(); kosong(); }catch(e){ console.error('tk-polish',e); } }
+ if(document.readyState!=='loading') run(); else document.addEventListener('DOMContentLoaded',run);
+ setInterval(run,1500);
+})();
+</script>
+<style id="tk-polish-light">
+html[data-theme="light"] body:not(#zy1):not(#zy2):not(#zy3):not(#zy4):not(#zy5):not(#zy6):not(#zy7):not(#zy8):not(#zy9):not(#zy10):not(#zy11):not(#zy12):not(#zy13):not(#zy14):not(#zy15):not(#zy16):not(#zy17):not(#zy18):not(#zy19):not(#zy20):not(#zy21):not(#zy22):not(#zy23):not(#zy24):not(#zy25):not(#zy26):not(#zy27):not(#zy28):not(#zy29):not(#zy30) #view-catat#view-catat#view-catat#view-catat#view-catat#view-catat main > .section-title{background:#0F766E !important;background-image:none !important;color:#fff !important;border:1px solid transparent !important;border-radius:16px !important;padding:11px 14px !important;margin:2px 0 14px !important}
+html[data-theme="light"] body:not(#zy1):not(#zy2):not(#zy3):not(#zy4):not(#zy5):not(#zy6):not(#zy7):not(#zy8):not(#zy9):not(#zy10):not(#zy11):not(#zy12):not(#zy13):not(#zy14):not(#zy15):not(#zy16):not(#zy17):not(#zy18):not(#zy19):not(#zy20):not(#zy21):not(#zy22):not(#zy23):not(#zy24):not(#zy25):not(#zy26):not(#zy27):not(#zy28):not(#zy29):not(#zy30) #view-catat#view-catat#view-catat#view-catat#view-catat#view-catat main > .section-title [data-icon]{background:#ffffff2e !important;color:#fff !important;width:32px !important;height:32px !important;border-radius:12px !important;display:grid !important;place-items:center;flex:none;border:0 !important}
+html[data-theme="light"] body:not(#zy1):not(#zy2):not(#zy3):not(#zy4):not(#zy5):not(#zy6):not(#zy7):not(#zy8):not(#zy9):not(#zy10):not(#zy11):not(#zy12):not(#zy13):not(#zy14):not(#zy15):not(#zy16):not(#zy17):not(#zy18):not(#zy19):not(#zy20):not(#zy21):not(#zy22):not(#zy23):not(#zy24):not(#zy25):not(#zy26):not(#zy27):not(#zy28):not(#zy29):not(#zy30) #view-catat#view-catat#view-catat#view-catat#view-catat#view-catat main > .section-title [data-icon] svg{color:#fff !important;stroke:#fff !important;width:18px !important;height:18px !important;display:block !important}
+html[data-theme="light"] .tk-mb{background:#E6F4F0;border-color:rgba(15,118,110,.45);color:#0F766E}
+html[data-theme="light"] .tk-qd button{color:#0F766E;border-color:rgba(15,118,110,.4)}
+html[data-theme="light"] .tk-mb .n{background:#0F766E;color:#fff}
+html[data-theme="light"] body:not(#zy1):not(#zy2):not(#zy3):not(#zy4):not(#zy5):not(#zy6):not(#zy7):not(#zy8):not(#zy9):not(#zy10):not(#zy11):not(#zy12):not(#zy13):not(#zy14):not(#zy15):not(#zy16):not(#zy17):not(#zy18):not(#zy19):not(#zy20):not(#zy21):not(#zy22):not(#zy23):not(#zy24):not(#zy25):not(#zy26):not(#zy27):not(#zy28):not(#zy29):not(#zy30) #view-catat#view-catat#view-catat#view-catat#view-catat#view-catat main > .section-title [data-icon] svg *{stroke:#fff !important}
+</style>
 </body>
 </html>
