@@ -2629,6 +2629,9 @@ html[data-layout="desktop"] #view-keluar #pg-split-rows .split-row > .split-sub-
       <div id="pg-perb-wrap" style="display:none;">
         <div class="field"><label>Tertaut dengan Aset Inventaris?</label><select id="pg-perb-aset"></select>
           <div class="hint" style="margin-top:4px;">Pilih aset kalau biaya ini untuk merawat atau meng-upgrade barang di Daftar Aset Inventaris. Biayanya langsung tercatat di Catatan Perbaikan aset itu. Biarkan "Tidak tertaut" untuk pengeluaran Maintenance biasa.</div></div>
+        <div class="field" id="pg-bio-field"><label>Tertaut dengan Aset Biologis?</label><select id="pg-bio-aset"></select>
+          <div class="hint" style="margin-top:4px;">Untuk pupuk, pakan, obat atau perawatan tanaman/ternak. Biayanya tercatat di kartu Aset Biologis itu.</div></div>
+        <div class="field" id="pg-bio-tipe-wrap" style="display:none;"><label>Jenis Biaya</label><select id="pg-bio-tipe"><option>Pupuk</option><option>Pakan</option><option>Obat / Pestisida</option><option>Perawatan lain</option></select></div>
         <div class="field" id="pg-perb-tipe-wrap" style="display:none;"><label>Jenis Biaya</label><select id="pg-perb-tipe">
           <option value="perawatan">Perawatan (biaya saja, nilai aset tetap)</option>
           <option value="upgrade">Upgrade (menambah Estimasi Harga Wajar aset)</option>
@@ -5334,8 +5337,8 @@ function renderRiwayatUpdate(){
     '</div>';
   }).join('');
 }
-var SUMBER_PEMASUKAN = ["Gaji","ShopeeFood","GrabFood","Lain-lain"];
-var SUMBER_METODE_TETAP = {"Gaji":"Wondr BNI","ShopeeFood":"ShopeePay","GrabFood":"OVO"};
+var SUMBER_PEMASUKAN = ["Gaji"];
+var SUMBER_METODE_TETAP = {};
 /* ============ REKENING KUSTOM (bikin ACCOUNTS bisa nambah sebanyak apapun) ============ */
 /* DATA.accountsCustom: [{nama, kategori}], DATA.accountInfo: {nama:{noRekening, pemilik}} */
 function rebuildAccounts(){
@@ -5490,7 +5493,7 @@ function refreshAccountSelectsAfterChange(){
   if(keluarStokRekEl) fillSelectAccounts('keluar-stok-rekening', ACCOUNTS);
   try{ renderAccountsList(); }catch(e){ console.error('renderAccountsList', e); tkReportErr('renderAccountsList', e); }
 }
-var KATEGORI_ORANG = ["Saya","Ibu","Nenek"];
+var KATEGORI_ORANG = ["Saya"];
 var JENIS_PENGELUARAN = [
   "Makanan dan Minuman","Maintenance","Transportasi","Kesehatan",
   "Belanja","Hadiah","Travel","Hiburan",
@@ -5744,7 +5747,7 @@ function merchantFieldHtml(prefix){
 var ADMIN_FEE_JENIS = ["Biaya Admin Bank"];
 var ITEM_BELANJA = [];  /* katalog item belanja/stok: kosong secara default, diisi sendiri oleh pengguna */
 var KATEGORI_BELANJA = [];  /* kategori budget belanja: kosong secara default */
-var KATEGORI_INVENTARIS = ["Elektronik","Perabotan","Kendaraan","Perhiasan","Dokumen","Pakaian","Peralatan","Lainnya","Toys","Tas","Alat Makan","Alas Kaki","Aksesoris","Alat Mandi"];
+var KATEGORI_INVENTARIS = ["Elektronik","Perabotan","Kendaraan","Perhiasan","Dokumen","Pakaian","Peralatan","Lainnya"];
 var KONDISI_INVENTARIS = ["Baru","Sangat Baik","Baik","Cukup","Rusak Ringan","Rusak Berat"];
 var SATUAN_BELANJA = [
   "Pcs","Buah","Unit","Set","Pasang","Lembar","Lusin","Kodi",
@@ -5814,7 +5817,7 @@ function unitSub(x){
   var c = unitCfg(x.instrumen); if(!c || !(x.unit>0)) return '';
   return ' • '+fmtUnit(x.unit,c)+' '+c.u+(x.hargaSatuan>0 ? ' @ '+fmt(Math.round(x.hargaSatuan))+'/'+c.hl : '');
 }
-var JENIS_TAGIHAN = ["Listrik","Laundry","Kartu Pascabayar (My Telkomsel)"];
+var JENIS_TAGIHAN = ["Listrik"];
 var CURRENCY_LIST = [
   ["IDR","IDR - Rupiah Indonesia"],["USD","USD - Dolar AS"],["EUR","EUR - Euro"],
   ["SGD","SGD - Dolar Singapura"],["JPY","JPY - Yen Jepang"],["MYR","MYR - Ringgit Malaysia"],
@@ -9997,14 +10000,27 @@ function initForms(){
   document.getElementById('exp-dari').value = firstDayStr(curY, curM);
   document.getElementById('exp-sampai').value = lastDayStr(curY, curM);
 
-  onSumberChange(); onJenisChange(); onItemChange(); onRecurringTipeChange();
+  onSumberChange(); tkMetodeDefault(); onJenisChange(); onItemChange(); onRecurringTipeChange();
   applyGotoIconColors();
   ['pg','bl','inv','ab','tg','goal'].forEach(renderMerchantPicker);
   attachMoneyFormatting();
 }
 function onSumberChange(){
   var s = document.getElementById('pm-sumber').value;
-  if(SUMBER_METODE_TETAP[s]) document.getElementById('pm-metode').value = SUMBER_METODE_TETAP[s];
+  var pmEl = document.getElementById('pm-metode');
+  var cand = SUMBER_METODE_TETAP[s] || tkMetodeTerakhir(DATA.pemasukan, function(x){ return x.sumber===s; });
+  if(cand && pmEl && [].some.call(pmEl.options, function(o){ return o.value===cand; })) pmEl.value = cand;
+}
+/* Metode/rekening terakhir yang dipakai (dari data), dipakai sebagai isian awal form */
+function tkMetodeTerakhir(arr, cocok){
+  arr = arr || [];
+  for(var i=arr.length-1;i>=0;i--){ var x = arr[i]; if(x && x.metode && typeof x.metode==='string' && (!cocok || cocok(x))) return x.metode; }
+  return '';
+}
+function tkMetodeDefault(){
+  var pg = document.getElementById('pg-metode');
+  var c = tkMetodeTerakhir(DATA.pengeluaran);
+  if(pg && c && [].some.call(pg.options, function(o){ return o.value===c; })) pg.value = c;
 }
 function onJenisChange(){
   var j = document.getElementById('pg-jenis').value;
@@ -10839,10 +10855,16 @@ function pgPerbRefresh(){
   var sel = document.getElementById('pg-perb-aset'), cur = sel.value;
   sel.innerHTML = goalPerbAsetOptions(cur).replace('Pilih aset inventaris...','Tidak tertaut (pengeluaran biasa)');
   sel.value = cur;
+  var bs = document.getElementById('pg-bio-aset'), bc = bs.value;
+  bs.innerHTML = '<option value="">Tidak tertaut</option>' + (DATA.asetbio||[]).filter(function(x){ return x && x.id && !x.dikeluarkan; }).map(function(x){ return '<option value="'+escapeHtml(x.id)+'">'+escapeHtml(x.nama||'')+(x.jenis?' \u2022 '+escapeHtml(x.jenis):'')+'</option>'; }).join('');
+  bs.value = bc;
+  document.getElementById('pg-bio-tipe-wrap').style.display = bs.value ? '' : 'none';
+  document.getElementById('pg-bio-field').style.display = sel.value ? 'none' : '';
   document.getElementById('pg-perb-tipe-wrap').style.display = sel.value ? '' : 'none';
+  document.getElementById('pg-perb-aset').closest('.field').style.display = bs.value ? 'none' : '';
   wrap.style.display = '';
 }
-document.addEventListener('change', function(e){ if(e.target && (e.target.id==='pg-jenis' || e.target.id==='pg-perb-aset')){ try{ pgPerbRefresh(); }catch(err){} } });
+document.addEventListener('change', function(e){ if(e.target && (e.target.id==='pg-jenis' || e.target.id==='pg-perb-aset' || e.target.id==='pg-bio-aset')){ try{ pgPerbRefresh(); }catch(err){} } });
 function submitPengeluaran(){
   var tanggal = document.getElementById('pg-tanggal').value;
   var metode = document.getElementById('pg-metode').value;
@@ -10944,6 +10966,16 @@ function submitPengeluaran(){
         record.akun = (perbTipe==='upgrade' ? '1-200' : '5-400');
         record.linkId = perbRec.id; record.linkKind = 'perbaikan-aset';
         record.ket = (perbTipe==='upgrade' ? 'Upgrade ' : 'Perawatan ')+(perbItem.nama||'')+(ket ? ' \u2022 '+ket : '');
+      }
+    }
+    if(editState.type!=='pengeluaran' && record.jenis==='Maintenance' && !perbItem){
+      var bioId = (document.getElementById('pg-bio-aset')||{value:''}).value;
+      if(bioId){
+        var bioItem = (DATA.asetbio||[]).filter(function(x){ return x.id===bioId && !x.dikeluarkan; })[0];
+        if(!bioItem){ toast('Aset biologis yang dipilih tidak ditemukan'); return; }
+        var bioTipe = document.getElementById('pg-bio-tipe').value || 'Perawatan';
+        record.akun = '5-400'; record.linkId = bioItem.id; record.linkKind = 'asetbio-rawat';
+        record.ket = bioTipe+' '+(bioItem.nama||'')+(ket ? ' \u2022 '+ket : '');
       }
     }
     if(merchantPg && !isBiayaAdminJenis(record.jenis)) record.merchant = merchantPg;
@@ -20648,6 +20680,7 @@ function asetBioDelete(id){
     var panenTerkait = DATA.panenAsetBio.filter(function(p){ return p.asetBioId===id; });
     panenTerkait.forEach(function(p){ removeDerivedFor(p.id); });
     DATA.panenAsetBio = DATA.panenAsetBio.filter(function(p){ return p.asetBioId!==id; });
+    DATA.pengeluaran = DATA.pengeluaran.filter(function(p){ return !(p.linkKind==='asetbio-rawat' && p.linkId===id); });
     DATA.asetbio = DATA.asetbio.filter(function(x){ return x.id!==id; });
     saveData();
     if(ASETBIO_EDIT_ID===id) asetBioResetForm();
@@ -21194,6 +21227,8 @@ function renderAsetBioList(){
         kvRows.push(['Via', mChip]);
       }
       if(x.lokasi) kvRows.push(['Lokasi', escapeHtml(x.lokasi)+lokasiMapsBadgeHtml(x.lokasi)]);
+      var rw = (DATA.pengeluaran||[]).filter(function(p){ return p.linkKind==='asetbio-rawat' && p.linkId===x.id; });
+      if(rw.length) kvRows.push(['Biaya rawat', fmt(rw.reduce(function(t,p){ return t+(p.jumlah||0); },0))+' <small>'+rw.length+' kali</small>']);
     }
     var kvHtml = kvRows.length ? '<div class="inv-kv">'+kvRows.map(function(r){ return '<div class="k">'+r[0]+'</div><div class="v">'+r[1]+'</div>'; }).join('')+'</div>' : '';
     var actionsHtml = selesai
@@ -40026,6 +40061,80 @@ html[data-theme="light"] .tk-mb{background:#E6F4F0;border-color:rgba(15,118,110,
 html[data-theme="light"] .tk-qd button{color:#0F766E;border-color:rgba(15,118,110,.4)}
 html[data-theme="light"] .tk-mb .n{background:#0F766E;color:#fff}
 html[data-theme="light"] body:not(#zy1):not(#zy2):not(#zy3):not(#zy4):not(#zy5):not(#zy6):not(#zy7):not(#zy8):not(#zy9):not(#zy10):not(#zy11):not(#zy12):not(#zy13):not(#zy14):not(#zy15):not(#zy16):not(#zy17):not(#zy18):not(#zy19):not(#zy20):not(#zy21):not(#zy22):not(#zy23):not(#zy24):not(#zy25):not(#zy26):not(#zy27):not(#zy28):not(#zy29):not(#zy30) #view-catat#view-catat#view-catat#view-catat#view-catat#view-catat main > .section-title [data-icon] svg *{stroke:#fff !important}
+</style>
+<script id="tk-picker-ikon">
+(function(){
+  var P={
+    tk_clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    tk_hist:'<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.8v4.7H8.2"/><path d="M12 8v4.2l2.8 1.6"/>',
+    tk_up:'<path d="M12 19V5"/><path d="M5.5 11.5 12 5l6.5 6.5"/>',
+    tk_down:'<path d="M12 5v14"/><path d="M5.5 12.5 12 19l6.5-6.5"/>',
+    tk_sortdn:'<path d="M4 6h13M4 12h9M4 18h5"/><path d="M19 8v10"/><path d="m16.2 15.2 2.8 2.8 2.8-2.8"/>',
+    tk_sortup:'<path d="M4 18h13M4 12h9M4 6h5"/><path d="M19 16V6"/><path d="m16.2 8.8 2.8-2.8 2.8 2.8"/>',
+    tk_all:'<rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/>',
+    tk_in:'<circle cx="12" cy="12" r="9"/><path d="M12 7.5v9"/><path d="m8.3 13 3.7 3.7 3.7-3.7"/>',
+    tk_out:'<circle cx="12" cy="12" r="9"/><path d="M12 16.5v-9"/><path d="m8.3 11 3.7-3.7 3.7 3.7"/>',
+    tk_swap:'<path d="M4 8h14"/><path d="m14.5 4.5 3.5 3.5-3.5 3.5"/><path d="M20 16H6"/><path d="m9.5 12.5-3.5 3.5 3.5 3.5"/>',
+    tk_send:'<path d="M21 3 10.5 13.5"/><path d="M21 3 14.5 21l-4-7.5L3 9.5z"/>',
+    tk_recv:'<path d="M3 21 13.5 10.5"/><path d="M3 21 9.5 3l4 7.5L21 14.5z"/>',
+    tk_home:'<path d="M3.5 11 12 3.5 20.5 11"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/>',
+    tk_car:'<path d="M4 15.5V12l2-5h12l2 5v3.5"/><path d="M3.5 15.5h17V18h-17z"/><circle cx="7.5" cy="15.5" r="1.2"/><circle cx="16.5" cy="15.5" r="1.2"/><path d="M5.5 12h13"/>',
+    tk_user:'<circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/>',
+    tk_box:'<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3.3 7.6 12 12.5l8.7-4.9"/><path d="M12 21.5v-9"/>',
+    tk_card:'<rect x="2.5" y="5" width="19" height="14" rx="2.4"/><path d="M2.5 10h19"/><path d="M6 15h4"/>',
+    tk_chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    tk_cart:'<circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3.5h2.8l2.2 11.2h10.6l2-8H6.2"/>',
+    tk_receipt:'<path d="M6 2.5h12v19l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+    tk_trend:'<path d="M3 17 9 11l4 4 8-8"/><path d="M15 7h6v6"/>',
+    tk_tag:'<path d="M3 12.5V4a1 1 0 0 1 1-1h8.5L21 11.5 12.5 20z"/><circle cx="8" cy="8" r="1.4"/>'
+  };
+  var R=[
+    [/nominal terbesar/,'tk_sortdn','#8B5CF6'],[/nominal terkecil/,'tk_sortup','#EC4899'],
+    [/terbaru|^baru$/,'tk_clock','#10B981'],[/terlama|^lama$/,'tk_hist','#F59E0B'],
+    [/uang masuk|^masuk$/,'tk_in','#10B981'],[/uang keluar|^keluar$/,'tk_out','#EF4444'],
+    [/semua/,'tk_all','#3B82F6'],
+    [/transfer/,'tk_swap','#3B82F6'],[/pemasukan|gaji|pendapatan/,'tk_in','#10B981'],[/pengeluaran/,'tk_out','#EF4444'],
+    [/piutang/,'tk_send','#F59E0B'],[/hutang/,'tk_recv','#EF4444'],
+    [/kpr|properti|rumah/,'tk_home','#0EA5E9'],[/kendaraan|mobil|motor/,'tk_car','#6366F1'],
+    [/pribadi|personal/,'tk_user','#EC4899'],[/barang|elektronik/,'tk_box','#F59E0B'],[/kartu kredit|paylater|kredit/,'tk_card','#EF4444'],
+    [/investasi|saham|reksa|emas|crypto/,'tk_trend','#10B981'],[/tagihan|bill/,'tk_receipt','#F97316'],[/belanja/,'tk_cart','#8B5CF6'],
+    [/laporan|grafik|analisis/,'tk_chart','#3B82F6']
+  ];
+  var COLX={};
+  function key(o){ return ((o.value||'')+' '+o.textContent).toLowerCase().trim(); }
+  function reg(){ if(!window.ICONS) return false; Object.keys(P).forEach(function(k){ if(!ICONS[k]) ICONS[k]='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+P[k]+'</svg>'; }); return true; }
+  function tag(e){
+    var sel=e.target&&e.target.closest&&e.target.closest('select'); if(!sel||!sel.options||sel.id==='lp-chart-pilih') return;
+    [].forEach.call(sel.options,function(o){
+      if(o.getAttribute('data-ic')) return;
+      if(window.JENIS_ICON && (JENIS_ICON[o.value]||JENIS_ICON[o.textContent.trim()])) return;
+      var k=key(o); for(var i=0;i<R.length;i++){ if(R[i][0].test(k)){ o.setAttribute('data-ic',R[i][1]); COLX[o.value||o.textContent.trim()]=R[i][2]; COLX[o.textContent.trim()]=R[i][2]; break; } }
+    });
+    reg();
+  }
+  ['pointerdown','mousedown','touchstart','keydown'].forEach(function(ev){ document.addEventListener(ev,tag,true); });
+  var jc=window.jenisColor;
+  window.jenisColor=function(x){ if(COLX[x]) return COLX[x]; return typeof jc==='function'?jc.apply(this,arguments):'#7c6cff'; };
+})();
+</script>
+<style id="tk-rapi">
+html body .item-filter-box{padding:14px !important;border-radius:16px !important;margin-bottom:12px}
+html[data-theme="light"] body .item-filter-box{background:#F7F1DE !important;border:1px solid #E6DBB8 !important;box-shadow:0 1px 0 rgba(255,255,255,.7) inset}
+html[data-theme="light"] body .item-filter-box input,html[data-theme="light"] body .item-filter-box select{background:#FFFDF6 !important;border:1px solid #E1D5AE !important;color:#2b2a22}
+html[data-theme="light"] body .item-filter-box label{color:#5b6b2a !important;font-weight:700}
+html:not([data-theme="light"]) body .item-filter-box{background:rgba(255,255,255,.045) !important;border:1px solid rgba(255,255,255,.09) !important}
+html body .item-filter-box .field label{font-size:12px;margin-bottom:5px}
+html body #view-riwayat div[style*="flex-wrap:wrap"] > .btn.ghost[id^="rw-quick"]{flex:1 1 auto !important;width:auto !important;min-width:0;white-space:nowrap;padding:6px 10px !important;min-height:36px;border-radius:12px;font-size:12px !important}
+html body #view-riwayat input[type="date"]{min-height:46px}
+html body #view-riwayat .rw-mon{border:1px solid rgba(120,110,70,.22) !important;border-radius:16px !important;margin:0 0 10px !important;overflow:hidden;background:rgba(255,255,255,.04)}
+html[data-theme="light"] body #view-riwayat .rw-mon{background:#FFFCF2 !important;border-color:#E8DEBF !important;box-shadow:0 1px 2px rgba(90,80,30,.06)}
+html body #view-riwayat .rw-mon-head{padding:12px 12px !important;border:0 !important;column-gap:8px !important;margin:0 !important;border-radius:0 !important;background:transparent !important}
+html body #view-riwayat .rw-mon-t{white-space:nowrap;font-size:14px !important;overflow:visible !important}
+html body #view-riwayat .rw-day-n{white-space:nowrap;font-size:11.5px !important;opacity:.7}
+html body #view-riwayat .rw-day-net{font-size:13px !important;white-space:nowrap;margin-left:auto}
+html body #view-riwayat #rw-list{border:0 !important}
+html[data-theme="light"] body #view-titipan .card:not(.item-filter-box),html[data-theme="light"] body #view-riwayat .card{background:#FFFDF7}
+html[data-theme="light"] body #view-titipan .txn-row,html[data-theme="light"] body #view-titipan #tt-list > *{border-color:#E8DEBF}
 </style>
 </body>
 </html>
