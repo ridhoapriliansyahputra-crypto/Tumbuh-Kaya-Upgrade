@@ -4405,6 +4405,24 @@ html[data-layout="desktop"] #view-keluar #pg-split-rows .split-row > .split-sub-
       <button class="btn" id="btn-asetbio-panen">Simpan Hasil Panen</button>
     </div>
 
+    <div class="card" id="ar-card">
+      <h3><span class="dot"></span>Catat Perawatan</h3>
+      <div class="field"><label>Aset Biologis</label><select id="ar-aset"></select></div>
+      <div class="field"><label>Tanggal</label><input type="date" id="ar-tanggal"></div>
+      <div class="field"><label>Jenis Perawatan</label><select id="ar-jenis">
+        <option>Pakan</option><option>Pupuk</option><option>Penyiraman</option><option>Obat / Vitamin / Vaksin</option><option>Pengendalian Hama</option><option>Pemangkasan</option><option>Pembersihan Kandang / Lahan</option><option>Lainnya</option>
+      </select></div>
+      <div class="field"><label>Biaya (Rp) (opsional)</label><input type="text" class="money-input" id="ar-biaya" placeholder="0" inputmode="numeric"></div>
+      <div class="field"><label>Bayar Pakai Rekening</label><select id="ar-rekening"></select><div class="hint" style="margin-top:4px;">Kalau biaya diisi dan rekening dipilih, saldo terpotong dan tercatat sebagai pengeluaran Maintenance.</div></div>
+      <div class="field"><label>Keterangan (opsional)</label><input type="text" id="ar-ket" maxlength="100" placeholder="cth: pupuk kompos 2 kg"></div>
+      <button class="btn" id="btn-asetbio-rawat" type="button" onclick="submitAsetBioRawat()">Simpan Perawatan</button>
+    </div>
+
+    <div class="card"><h3><span class="dot"></span>Riwayat Perawatan</h3>
+      <div class="field"><label>Tampilkan</label><select id="ar-filter" onchange="renderAsetBioRawatList()"><option value="">Semua aset</option></select></div>
+      <div id="ar-list"></div>
+    </div>
+
     <div class="card"><h3><span class="dot"></span>Ringkasan Hasil per Tahun</h3><div id="ap-summary"></div></div>
     <div class="card"><h3><span class="dot"></span>Riwayat Panen</h3><div id="ap-panen-list"></div></div>
 
@@ -4436,6 +4454,14 @@ html[data-layout="desktop"] #view-keluar #pg-split-rows .split-row > .split-sub-
     <div class="modal-box" style="max-width:340px; text-align:left;">
       <h3 style="margin:0 0 4px; font-family:var(--font-disp); font-size:16px;">Keluarkan Aset Biologis</h3>
       <div class="meta-sub" style="margin-bottom:14px;" id="keluar-asetbio-info"></div>
+      <div class="field"><label>Tanggal Keluar</label><input type="date" id="keluar-asetbio-tanggal"></div>
+      <div class="field"><label>Jumlah Dikeluarkan (Qty)</label>
+        <div style="display:flex; gap:8px;">
+          <input type="number" id="keluar-asetbio-qty" inputmode="numeric" min="1" step="1" placeholder="0" style="flex:1; margin:0; min-width:0;" oninput="keluarAsetBioPreview()">
+          <button type="button" class="cancel" id="keluar-asetbio-semua" style="flex:0 0 auto; width:auto; margin:0; padding:0 16px;" onclick="keluarAsetBioSemua()">Semua</button>
+        </div>
+        <div id="keluar-asetbio-sisa" style="font-size:11.5px; color:var(--text-2); margin-top:6px;"></div>
+      </div>
       <div class="field"><label>Alasan Keluarkan</label>
         <select id="keluar-asetbio-alasan">
           <option value="">Pilih alasan</option>
@@ -4448,7 +4474,7 @@ html[data-layout="desktop"] #view-keluar #pg-split-rows .split-row > .split-sub-
         </select>
       </div>
       <div id="keluar-asetbio-jual-wrap" style="display:none;">
-        <div class="field"><label>Harga Jual (Rp)</label><input type="text" class="money-input" id="keluar-asetbio-harga" placeholder="0" inputmode="numeric"></div>
+        <div class="field"><label>Harga Jual Total (Rp)</label><input type="text" class="money-input" id="keluar-asetbio-harga" placeholder="0" inputmode="numeric"></div>
         <div class="field"><label>Status Pembayaran</label>
           <div class="toggle-row">
             <div class="toggle active" id="keluar-asetbio-bayar-diterima" data-bayar="diterima">Sudah Diterima</div>
@@ -6566,9 +6592,32 @@ function proyeksiDanaHitung(){
   (DATA.tagihan||[]).forEach(function(t){
     if(t.status!=='Belum Lunas') return;
     var q = sisaPinjam(t); if(!(q>0)) return;
-    tagihan += q; tagList.push({ nama:t.jenis||'Tagihan', sisa:q, jt:t.jatuhTempo||'' });
+    tagihan += q; tagList.push({ nama:t.jenis||'Tagihan', sisa:q, jt:t.jatuhTempo||'', akun:t.metode||'' });
   });
-  return { tagihan:tagihan, tagList:tagList, saldo:saldo, total:saldo+titip+held+excl, excl:excl, held:held, titip:titip, tersisih:tersisih, rencana:rencana, prio:prio, bulan:bulan, nItem:nItem, nTunda:nTunda,
+  (DATA.hutang||[]).forEach(function(t){
+    if(t.status!=='Belum Lunas') return;
+    var q = sisaPinjam(t); if(!(q>0)) return;
+    tagihan += q; tagList.push({ nama:'Hutang '+(t.nama||t.pemberi||t.dari||''), sisa:q, jt:t.jatuhTempo||'' });
+  });
+  /* tagihan rutin yang jatuh tempo 30 hari ke depan (belum tercatat sebagai tagihan) */
+  var batas = addPeriodISO(todayISO(), 30, 'hari');
+  if(!(batas>todayISO())){ var bd = new Date(); bd.setDate(bd.getDate()+30); batas = bd.getFullYear()+'-'+('0'+(bd.getMonth()+1)).slice(-2)+'-'+('0'+bd.getDate()).slice(-2); }
+  (DATA.recurring||[]).forEach(function(r){
+    if(!r.aktif || r.tipe!=='tagihan' || !r.nextDue) return;
+    var due = r.nextDue, g = 0;
+    while(due<=batas && g++<40){
+      if(due>todayISO()){ tagihan += r.jumlah||0; tagList.push({ nama:(r.label||'Tagihan')+' (rutin)', sisa:r.jumlah||0, jt:due, akun:r.metode||'' }); }
+      var lanjut = addPeriodISO(due, r.intervalBulan, r.satuan); if(!(lanjut>due)) break; due = lanjut;
+    }
+  });
+  /* tagihan per rekening bayar (hutang tidak: metodenya rekening penerima pinjaman) */
+  var tagKurang = [];
+  akun.forEach(function(x){
+    var t = tagList.reduce(function(a,b){ return a + (b.akun===x.a ? b.sisa : 0); }, 0);
+    var k = t - Math.max(0, x.bebas);
+    if(x.ikut && t>0 && k>0) tagKurang.push({ a:x.a, t:t, kurang:k });
+  });
+  return { tagKurang:tagKurang, tagihan:tagihan, tagList:tagList, saldo:saldo, total:saldo+titip+held+excl, excl:excl, held:held, titip:titip, tersisih:tersisih, rencana:rencana, prio:prio, bulan:bulan, nItem:nItem, nTunda:nTunda,
     goals:goals, sisaTarget:sisaTarget, perBlnTotal:perBlnTotal, nBerTanggal:nBerTanggal,
     akun:akun, tanpa:{ est:tanpa.est, n:tanpa.n, pool:poolAkhir, kurang:Math.max(0, tanpa.est-poolAkhir), kurangBulan:tk },
     bebasSebelum:bebasSebelum, bebas:bebasSebelum-rencana-tagihan };
@@ -6598,16 +6647,19 @@ function renderProyeksiDana(){
   if(d.excl+d.held+d.titip>0) h += '<div class="pj-note" style="margin:-1px 0 4px;">Dari total saldo '+escapeHtml(maskOrFmt(d.total))+', '+escapeHtml(maskOrFmt(d.excl+d.held+d.titip))+' tak dihitung'+(d.titip>0 ? ' (titipan '+escapeHtml(maskOrFmt(d.titip))+' = uang orang lain)' : ' (investasi, mengendap, dll)')+'</div>';
   if(d.tersisih>0) h += row('− Tersisih target nabung', maskOrFmt(d.tersisih));
   if(d.rencana>0) h += row('− Rencana belanja ('+d.nItem+' item)', maskOrFmt(d.rencana));
-  if(d.tagihan>0) h += row('− Tagihan belum lunas ('+d.tagList.length+')', maskOrFmt(d.tagihan));
+  if(d.tagihan>0) h += row('− Tagihan & hutang ('+d.tagList.length+')', maskOrFmt(d.tagihan));
   h += '<div class="pj-row pj-total"><span class="l">Saldo bebas setelah rencana</span><span class="v mono" style="color:'+(d.bebas<0?'var(--danger)':'var(--pos)')+';">'+(d.bebas<0 && !saldoHidden?'−':'')+maskOrFmt(Math.abs(d.bebas))+'</span></div>';
   var kebutuhan = d.sisaTarget + d.rencana + d.tagihan;
   if(kebutuhan>0){
-    h += '<div class="pj-note">Butuh ke depan <b>'+escapeHtml(maskOrFmt(kebutuhan))+'</b> (target '+escapeHtml(maskOrFmt(d.sisaTarget))+' + belanja '+escapeHtml(maskOrFmt(d.rencana))+' + tagihan '+escapeHtml(maskOrFmt(d.tagihan))+')'+
+    h += '<div class="pj-note">Butuh ke depan <b>'+escapeHtml(maskOrFmt(kebutuhan))+'</b> (target '+escapeHtml(maskOrFmt(d.sisaTarget))+' + belanja '+escapeHtml(maskOrFmt(d.rencana))+' + tagihan & hutang '+escapeHtml(maskOrFmt(d.tagihan))+')'+
       (d.nBerTanggal>0 && d.perBlnTotal>0 ? ' &bull; sisihkan &plusmn;'+escapeHtml(maskOrFmt(d.perBlnTotal))+'/bln agar tepat waktu' : '')+'</div>';
   }
   var warns = d.akun.filter(function(x){ return x.kurang>0; });
   warns.slice(0,3).forEach(function(x){
     h += '<div class="pj-warn">'+escapeHtml(x.a)+': rencana '+escapeHtml(maskOrFmt(x.rencana))+' melebihi dana bebas rekening ini, kurang '+escapeHtml(maskOrFmt(x.kurang))+'.</div>';
+  });
+  d.tagKurang.slice(0,3).forEach(function(x){
+    h += '<div class="pj-warn">'+escapeHtml(x.a)+': tagihan '+escapeHtml(maskOrFmt(x.t))+' belum cukup dananya, kurang '+escapeHtml(maskOrFmt(x.kurang))+'.</div>';
   });
   if(warns.length>3) h += '<div class="pj-warn">dan '+(warns.length-3)+' rekening lain juga kurang. Lihat Rincian.</div>';
   if(d.tanpa.kurang>0) h += '<div class="pj-warn">Rencana tanpa sumber dana '+escapeHtml(maskOrFmt(d.tanpa.est))+' melebihi sisa dana bebas rekening yang dihitung ('+escapeHtml(maskOrFmt(d.tanpa.pool))+'), kurang '+escapeHtml(maskOrFmt(d.tanpa.kurang))+'.</div>';
@@ -6650,8 +6702,9 @@ function renderProyeksiModal(titleEl, totalEl, listEl, manageBtn){
   if(d.tersisih>0) h += row('− Tersisih untuk target nabung', fmt(d.tersisih));
   h += row('= Saldo bebas sebelum rencana', neg(d.bebasSebelum));
   if(d.rencana>0) h += row('− Rencana belanja', fmt(d.rencana));
-  if(d.tagihan>0){ h += row('− Tagihan belum lunas', fmt(d.tagihan)); d.tagList.forEach(function(t){ h += note(escapeHtml(t.nama)+' '+fmt(t.sisa)+(t.jt ? ' • jatuh tempo '+escapeHtml(t.jt) : '')); }); }
+  if(d.tagihan>0){ h += row('− Tagihan & hutang', fmt(d.tagihan)); d.tagList.forEach(function(t){ h += note(escapeHtml(t.nama)+' '+fmt(t.sisa)+(t.jt ? ' • jatuh tempo '+escapeHtml(t.jt) : '')); }); }
   if(d.rencana+d.tagihan>0) h += row('= Saldo bebas setelah rencana', neg(d.bebas), d.bebas<0?'neg':'');
+  d.tagKurang.forEach(function(x){ h += '<div class="pj-warn">'+escapeHtml(x.a)+': tagihan '+fmt(x.t)+', kurang '+fmt(x.kurang)+'.</div>'; });
 
   /* per rekening sumber dana */
   h += '<div class="pj-h">Per rekening sumber dana</div>';
@@ -6965,7 +7018,7 @@ function migrasiXLKeMyXL(obj){
 function dataSanitize(){
   if(!DATA || typeof DATA!=='object' || Array.isArray(DATA)) DATA = {};
   var MONEY = ['transfer','pemasukan','pengeluaran','piutang','hutang','titipan','belanja','invbeli','invjual','tagihan'];
-  var RECS = MONEY.concat(['inventaris','splitbill','stokKeluar','asetbio','panenAsetBio','koreksi','goals','benih','recurring','accountsCustom','itemBelanjaCustom']);
+  var RECS = MONEY.concat(['inventaris','splitbill','stokKeluar','asetbio','panenAsetBio','rawatAsetBio','koreksi','goals','benih','recurring','accountsCustom','itemBelanjaCustom']);
   RECS.forEach(function(k){
     var v = DATA[k];
     if(!Array.isArray(v)){ v = (v && typeof v==='object') ? Object.keys(v).map(function(i){ return v[i]; }) : []; }
@@ -7047,7 +7100,7 @@ function applyDataDefaultsCore(){
   });
   DATA.goals.forEach(function(g){ if(!g.id) g.id = genId('goal'); });
   if(!DATA.recurring) DATA.recurring = [];
-  ['transfer','pemasukan','pengeluaran','piutang','hutang','titipan','belanja','invbeli','invjual','tagihan','inventaris','splitbill','stokKeluar','asetbio','panenAsetBio','koreksi','ipo','rencanaBelanja','aiHasil'].forEach(function(k){
+  ['transfer','pemasukan','pengeluaran','piutang','hutang','titipan','belanja','invbeli','invjual','tagihan','inventaris','splitbill','stokKeluar','asetbio','panenAsetBio','rawatAsetBio','koreksi','ipo','rencanaBelanja','aiHasil'].forEach(function(k){
     if(!DATA[k]) DATA[k] = [];
   });
   DATA.titipan.forEach(function(t){ if(t && !t.id) t.id = genId('tt'); });
@@ -7222,7 +7275,7 @@ function handleImportFile(file){
     catch(e){ toast('File tidak valid / rusak'); return; }
     var incoming = parsed && parsed.data ? parsed.data : parsed;
     if(!incoming || typeof incoming !== 'object'){ toast('Format file tidak dikenali'); return; }
-    var known = ['saldoAwal', 'akunJenis', 'akunSumber', 'accountsCustom', 'accountInfo', 'budgetBelanja', 'kategoriBelanja', 'itemBelanjaCustom', 'stokAbaikan', 'stokSembunyi', 'stokPengaturan', 'untukSiapa', 'jenisPengeluaran', 'jenisTagihan', 'kategoriInventaris', 'tempatBeliInventaris', 'lokasiInventaris', 'lokasiInventarisMaps', 'sumberPemasukan', 'goals', 'recurring', 'transfer', 'pemasukan', 'pengeluaran', 'piutang', 'hutang', 'titipan', 'belanja', 'invbeli', 'invjual', 'tagihan', 'inventaris', 'splitbill', 'stokKeluar', 'asetbio', 'panenAsetBio', 'sampah', 'ipo', 'rencanaBelanja', 'aiHasil', 'rekeningAktif', 'koreksi', 'rekon', 'tutupBuku', 'proyeksiAkun', 'coaCustom', 'patungan', 'patunganPool', 'budgetArsip', 'budgetNext', 'saldoArsip', 'arsip', 'benih', 'prefs', 'profil'];
+    var known = ['saldoAwal', 'akunJenis', 'akunSumber', 'accountsCustom', 'accountInfo', 'budgetBelanja', 'kategoriBelanja', 'itemBelanjaCustom', 'stokAbaikan', 'stokSembunyi', 'stokPengaturan', 'untukSiapa', 'jenisPengeluaran', 'jenisTagihan', 'kategoriInventaris', 'tempatBeliInventaris', 'lokasiInventaris', 'lokasiInventarisMaps', 'sumberPemasukan', 'goals', 'recurring', 'transfer', 'pemasukan', 'pengeluaran', 'piutang', 'hutang', 'titipan', 'belanja', 'invbeli', 'invjual', 'tagihan', 'inventaris', 'splitbill', 'stokKeluar', 'asetbio', 'rawatAsetBio', 'panenAsetBio', 'sampah', 'ipo', 'rencanaBelanja', 'aiHasil', 'rekeningAktif', 'koreksi', 'rekon', 'tutupBuku', 'proyeksiAkun', 'coaCustom', 'patungan', 'patunganPool', 'budgetArsip', 'budgetNext', 'saldoArsip', 'arsip', 'benih', 'prefs', 'profil'];
     var looksValid = known.some(function(k){ return k in incoming; });
     if(!looksValid){ toast('Format file tidak dikenali'); return; }
     showConfirm('Pulihkan data dari file ini? Semua data saat ini di akun ini akan DITIMPA oleh isi backup.', function(){
@@ -9366,7 +9419,7 @@ function settlePiutangAt(idx, cara){
 /* Saat sebuah catatan diedit lewat form, record baru dibuat dari nol. Tautan ke fitur lain (linkId/linkKind/linkGoal, rekurring, IPO, split) harus ikut dibawa,
    kalau tidak catatan turunan (potongan beli aset, biaya admin, hasil panen, setoran target) jadi "yatim" dan tidak ikut terhapus/terupdate. */
 /* Catatan turunan yang angkanya terikat ke sumbernya (aset, panen, stok, target): ubah/hapus lewat sumbernya, bukan langsung dari daftar riwayat. */
-var LINK_KIND_TERIKAT = {'inv-beli':'Inventaris','asetbio-beli':'Aset Biologis','benih-beli':'Benih','inv-jual':'Inventaris','asetbio-jual':'Aset Biologis','inv-jual-rusak':'Inventaris','asetbio-panen':'Aset Biologis (Hasil Panen)','stok-jual':'Stok Barang','bagihasil':'Investasi (Bagi Hasil Titipan)'};
+var LINK_KIND_TERIKAT = {'inv-beli':'Inventaris','asetbio-beli':'Aset Biologis','benih-beli':'Benih','inv-jual':'Inventaris','asetbio-jual':'Aset Biologis','inv-jual-rusak':'Inventaris','asetbio-panen':'Aset Biologis (Hasil Panen)','asetbio-rawat':'Aset Biologis (Perawatan)','stok-jual':'Stok Barang','bagihasil':'Investasi (Bagi Hasil Titipan)'};
 function terikatSumber(type, item){
   if((type!=='pengeluaran' && type!=='pemasukan') || !item || !item.linkKind) return '';
   return LINK_KIND_TERIKAT[item.linkKind] || '';
@@ -10921,13 +10974,76 @@ function pgPerbRefresh(){
   document.getElementById('pg-perb-tipe-wrap').style.display = (sel.value && sel.value.indexOf('bio:')!==0) ? '' : 'none';
   wrap.style.display = '';
 }
-/* riwayat perawatan aset biologis diambil langsung dari Pengeluaran, jadi edit/hapus otomatis ikut */
+/* Riwayat perawatan = catatan dari form "Catat Perawatan" + pengeluaran Maintenance yang ditautkan lewat Catat Pengeluaran
+   (yang terakhir diambil langsung dari Pengeluaran, jadi edit/hapus otomatis ikut) */
+function bioRawatData(id){
+  var out = (DATA.rawatAsetBio||[]).filter(function(r){ return !id || r.asetBioId===id; }).map(function(r){
+    return { id:r.id, asetBioId:r.asetBioId, tanggal:r.tanggal, kegiatan:r.kegiatan, biaya:r.biaya||0, rekening:r.rekening||'', ket:r.ket||'' };
+  });
+  (DATA.pengeluaran||[]).forEach(function(p){
+    if(!p.asetBioId || p.linkKind==='asetbio-rawat' || (id && p.asetBioId!==id)) return;
+    out.push({ id:'', asetBioId:p.asetBioId, tanggal:p.tanggal, kegiatan:'Dari Catat Pengeluaran', biaya:p.jumlah||0, rekening:p.metode||'', ket:p.ket||'' });
+  });
+  return out.sort(function(a,b){ return String(b.tanggal).localeCompare(String(a.tanggal)) || String(b.id).localeCompare(String(a.id)); });
+}
 function bioRawatHtml(id){
-  var L2 = (DATA.pengeluaran||[]).filter(function(p){ return p.asetBioId===id; }).sort(function(a,b){ return String(b.tanggal).localeCompare(String(a.tanggal)); });
+  var L2 = bioRawatData(id);
   if(!L2.length) return '';
-  var total = L2.reduce(function(t,p){ return t+(p.jumlah||0); }, 0);
-  return '<details style="margin-top:8px; font-size:12px;"><summary style="cursor:pointer; font-weight:700; color:var(--primary);">Catatan Perawatan: '+L2.length+' kali • '+fmt(total)+'</summary>'+
-    L2.map(function(p){ return '<div style="display:flex; justify-content:space-between; gap:8px; padding:6px 0; border-bottom:1px solid var(--line);"><span style="min-width:0;">'+escapeHtml(p.tanggal||'')+(p.ket ? ' • '+escapeHtml(p.ket) : '')+'</span><b class="mono" style="white-space:nowrap;">'+fmt(p.jumlah||0)+'</b></div>'; }).join('')+'</details>';
+  var total = L2.reduce(function(t,p){ return t+p.biaya; }, 0);
+  return '<details style="margin-top:8px; font-size:12px;"><summary style="cursor:pointer; font-weight:700; color:var(--primary);">Riwayat Perawatan: '+L2.length+' kali • '+fmt(total)+'</summary>'+
+    L2.map(function(p){ return '<div class="ar-mini"><div><b>'+escapeHtml(p.kegiatan)+'</b><b class="mono">'+(p.biaya ? fmt(p.biaya) : 'Gratis')+'</b></div><small>'+escapeHtml(p.tanggal ? nwFmtTgl(p.tanggal) : '')+(p.ket ? ' • '+escapeHtml(p.ket) : '')+'</small></div>'; }).join('')+'</details>';
+}
+function renderAsetBioRawatList(){
+  var el = document.getElementById('ar-list'); if(!el) return;
+  var sel = document.getElementById('ar-filter'), cur = sel.value;
+  var nama = {}; (DATA.asetbio||[]).forEach(function(x){ nama[x.id] = x.nama; });
+  var semua = bioRawatData(''), ada = {}; semua.forEach(function(r){ ada[r.asetBioId] = 1; });
+  sel.innerHTML = '<option value="">Semua aset</option>'+Object.keys(ada).map(function(id){ return '<option value="'+escapeHtml(id)+'">'+escapeHtml(nama[id]||'(aset dihapus)')+'</option>'; }).join('');
+  sel.value = ada[cur] ? cur : '';
+  var list = sel.value ? semua.filter(function(r){ return r.asetBioId===sel.value; }) : semua;
+  if(!list.length){ el.innerHTML = '<div class="empty">Belum ada perawatan dicatat.</div>'; return; }
+  var total = list.reduce(function(t,r){ return t+r.biaya; }, 0);
+  el.innerHTML = '<div class="meta" style="margin-bottom:6px;">'+list.length+' catatan • Total biaya <b>'+fmt(total)+'</b></div>'+list.map(function(r){
+    return '<div class="ar-row">'+
+      '<div class="ar-top"><b>'+escapeHtml(r.kegiatan)+'</b><b class="mono">'+(r.biaya ? fmt(r.biaya) : 'Gratis')+'</b></div>'+
+      '<div class="ar-nama">'+escapeHtml(nama[r.asetBioId]||'(aset dihapus)')+'</div>'+
+      (r.ket ? '<div class="ar-ket">'+escapeHtml(r.ket)+'</div>' : '')+
+      '<div class="ar-bawah"><span>'+escapeHtml(r.tanggal ? nwFmtTgl(r.tanggal) : '')+(r.rekening ? ' • '+escapeHtml(r.rekening) : '')+'</span>'+
+      (r.id ? '<button type="button" data-ar-hapus="'+escapeHtml(r.id)+'">Hapus</button>' : '')+'</div>'+
+    '</div>';
+  }).join('');
+  el.querySelectorAll('[data-ar-hapus]').forEach(function(b){ b.addEventListener('click', function(){ asetBioRawatDelete(b.getAttribute('data-ar-hapus')); }); });
+}
+function submitAsetBioRawat(){
+  var asetId = document.getElementById('ar-aset').value;
+  var item = DATA.asetbio.filter(function(x){ return x.id===asetId; })[0];
+  if(!item){ toast('Belum ada aset biologis aktif untuk dicatat perawatannya'); return; }
+  var tanggal = document.getElementById('ar-tanggal').value || todayISO();
+  var kegiatan = document.getElementById('ar-jenis').value;
+  var biaya = parseMoneyValue(document.getElementById('ar-biaya').value) || 0;
+  var rekening = biaya>0 ? document.getElementById('ar-rekening').value : '';
+  var ket = (document.getElementById('ar-ket').value||'').trim();
+  if(rekening && !cekBatasMengendapKeluar(rekening, biaya, 0)) return;
+  var id = genId('rw');
+  DATA.rawatAsetBio.push({ id:id, asetBioId:asetId, tanggal:tanggal, kegiatan:kegiatan, biaya:biaya, rekening:rekening, ket:ket });
+  if(rekening){
+    DATA.pengeluaran.push({ tanggal:tanggal, metode:rekening, untuk:'Aset Biologis', jenis:'Maintenance', jumlah:biaya,
+      ket:kegiatan+' "'+item.nama+'"'+(ket ? ' • '+ket : ''), linkId:id, linkKind:'asetbio-rawat', asetBioId:asetId });
+  }
+  saveData();
+  document.getElementById('ar-biaya').value = '';
+  document.getElementById('ar-ket').value = '';
+  toast(rekening ? 'Perawatan dicatat, saldo '+rekening+' terpotong '+fmt(biaya) : 'Perawatan dicatat, saldo tidak berubah');
+  renderAsetBioRawatList(); renderAsetBioList(); renderPengeluaranList();
+}
+function asetBioRawatDelete(id){
+  showConfirm('Hapus catatan perawatan ini? Pengeluaran terkait juga akan dihapus.', function(){
+    removeDerivedFor(id);
+    DATA.rawatAsetBio = DATA.rawatAsetBio.filter(function(x){ return x.id!==id; });
+    saveData();
+    renderAsetBioRawatList(); renderAsetBioList(); renderPengeluaranList();
+    toast('Catatan perawatan dihapus');
+  });
 }
 document.addEventListener('change', function(e){ if(e.target && (e.target.id==='pg-jenis' || e.target.id==='pg-perb-aset')){ try{ pgPerbRefresh(); }catch(err){} } });
 function submitPengeluaran(){
@@ -15492,7 +15608,7 @@ function renderTutupBuku(){
   /* penjaga: tombol simpan transaksi diblokir bila tanggal yang diisi jatuh di periode terkunci */
   var IDS = ['tf','pm','pg','pi','ht','tt','bl','ib','ij','tg','sb','ipo'];
   /* form lain yang mengubah saldo/laporan: tombol simpan -> kolom tanggalnya */
-  var TB_EXTRA = {'dv-save':['dv-tanggal'],'ptg-simpan':['ptg-tanggal'],'btn-asetbio':['ab-tanggal'],'btn-asetbio-panen':['ap-tanggal'],'benih-btn-simpan':['benih-tanggal'],'ipo-jatah-simpan':['ipo-jatah-tanggal'],'tt-hutang-simpan':['tt-hutang-tanggal'],'tt-jejak-simpan':['tt-jejak-tgl'],'rb-beli-simpan':['rb-b-tanggal'],'btn-piutang':['pi-tgl-lunas']};
+  var TB_EXTRA = {'dv-save':['dv-tanggal'],'ptg-simpan':['ptg-tanggal'],'btn-asetbio':['ab-tanggal'],'btn-asetbio-panen':['ap-tanggal'],'btn-asetbio-rawat':['ar-tanggal'],'benih-btn-simpan':['benih-tanggal'],'ipo-jatah-simpan':['ipo-jatah-tanggal'],'tt-hutang-simpan':['tt-hutang-tanggal'],'tt-jejak-simpan':['tt-jejak-tgl'],'rb-beli-simpan':['rb-b-tanggal'],'btn-piutang':['pi-tgl-lunas']};
   document.addEventListener('click', function(ev){
     var b = ev.target.closest && ev.target.closest('button'); if(!b || !tbCutoff()) return;
     var exIds = TB_EXTRA[b.id];
@@ -20755,6 +20871,8 @@ function asetBioDelete(id){
     var panenTerkait = DATA.panenAsetBio.filter(function(p){ return p.asetBioId===id; });
     panenTerkait.forEach(function(p){ removeDerivedFor(p.id); });
     DATA.panenAsetBio = DATA.panenAsetBio.filter(function(p){ return p.asetBioId!==id; });
+    (DATA.rawatAsetBio||[]).filter(function(r){ return r.asetBioId===id; }).forEach(function(r){ removeDerivedFor(r.id); });
+    DATA.rawatAsetBio = (DATA.rawatAsetBio||[]).filter(function(r){ return r.asetBioId!==id; });
     DATA.asetbio = DATA.asetbio.filter(function(x){ return x.id!==id; });
     saveData();
     if(ASETBIO_EDIT_ID===id) asetBioResetForm();
@@ -20784,6 +20902,8 @@ function bukaKeluarkanAsetBio(id){
   if(!item) return;
   KELUAR_ASETBIO_ID = id;
   document.getElementById('keluar-asetbio-alasan').value = '';
+  document.getElementById('keluar-asetbio-tanggal').value = todayISO();
+  document.getElementById('keluar-asetbio-qty').value = (item.qty||1)>1 ? '' : 1;
   document.getElementById('keluar-asetbio-harga').value = '';
   document.getElementById('keluar-asetbio-gagal-qty').value = '';
   document.getElementById('keluar-asetbio-gagal-satuan').value = '';
@@ -20795,8 +20915,50 @@ function bukaKeluarkanAsetBio(id){
   keluarAsetBioSetBayar('diterima');
   document.getElementById('keluar-asetbio-jual-wrap').style.display = 'none';
   document.getElementById('keluar-asetbio-err').textContent = '';
-  document.getElementById('keluar-asetbio-info').textContent = item.nama+' • Modal awal '+fmt(item.harga||0)+' • Nilai wajar saat ini '+fmt(item.nilaiWajar||0);
+  document.getElementById('keluar-asetbio-info').textContent = item.nama+' • '+(item.qty||1)+' unit • Modal awal '+fmt(item.harga||0)+' • Nilai wajar saat ini '+fmt(item.nilaiWajar||0);
+  keluarAsetBioPreview();
   document.getElementById('keluar-asetbio-modal-overlay').classList.add('show');
+}
+function keluarAsetBioPreview(){
+  var el = document.getElementById('keluar-asetbio-sisa');
+  var item = DATA.asetbio.filter(function(x){ return x.id===KELUAR_ASETBIO_ID; })[0];
+  if(!el || !item) return;
+  var total = item.qty||1, q = Number(document.getElementById('keluar-asetbio-qty').value);
+  if(!(q>0)){ el.textContent = 'Tersedia '+total+' unit'; return; }
+  if(q>total){ el.textContent = 'Melebihi jumlah tersedia ('+total+' unit)'; return; }
+  el.textContent = 'Sisa '+(total-q)+' unit • Modal yang keluar '+fmt(Math.round((item.harga||0)*q/total));
+}
+function keluarAsetBioSemua(){
+  var item = DATA.asetbio.filter(function(x){ return x.id===KELUAR_ASETBIO_ID; })[0];
+  if(!item) return;
+  document.getElementById('keluar-asetbio-qty').value = item.qty||1;
+  keluarAsetBioPreview();
+}
+/* Keluar sebagian: pecah jadi 2 catatan. Modal, nilai wajar, dan pengeluaran pembelian dibagi
+   proporsional, jadi saldo rekening tidak berubah dan edit/hapus tiap bagian tetap konsisten. */
+function asetBioPecah(item, q){
+  var total = item.qty||1;
+  var bagian = JSON.parse(JSON.stringify(item));
+  bagian.id = generateAsetBioId();
+  bagian.asalId = item.asalId || item.id;
+  bagian.qty = q;
+  bagian.harga = Math.round((item.harga||0)*q/total);
+  bagian.nilaiWajar = Math.round((item.nilaiWajar||0)*q/total);
+  delete bagian.musim;
+  item.qty = total - q;
+  item.harga = (item.harga||0) - bagian.harga;
+  item.nilaiWajar = (item.nilaiWajar||0) - bagian.nilaiWajar;
+  DATA.pengeluaran.filter(function(p){ return p.linkId===item.id && p.linkKind==='asetbio-beli'; }).forEach(function(p){
+    var salin = JSON.parse(JSON.stringify(p));
+    salin.jumlah = Math.round((p.jumlah||0)*q/total);
+    if(!salin.jumlah) return;
+    if(salin.id) salin.id = genId('tx');
+    salin.linkId = bagian.id;
+    p.jumlah -= salin.jumlah;
+    DATA.pengeluaran.push(salin);
+  });
+  DATA.asetbio.push(bagian);
+  return bagian;
 }
 function tutupKeluarkanAsetBio(){
   document.getElementById('keluar-asetbio-modal-overlay').classList.remove('show');
@@ -20813,6 +20975,13 @@ function simpanKeluarkanAsetBio(){
   var item = DATA.asetbio.filter(function(x){ return x.id===KELUAR_ASETBIO_ID; })[0];
   if(!item) return;
   var alasan = document.getElementById('keluar-asetbio-alasan').value;
+  var total = item.qty||1;
+  var qty = Number(document.getElementById('keluar-asetbio-qty').value);
+  if(!(qty>0) || Math.floor(qty)!==qty){ err.textContent = 'Isi jumlah yang dikeluarkan (angka bulat)'; return; }
+  if(qty>total){ err.textContent = 'Jumlah melebihi yang tersedia ('+total+' unit)'; return; }
+  var tanggal = document.getElementById('keluar-asetbio-tanggal').value || todayISO();
+  if(tanggal>todayISO()){ err.textContent = 'Tanggal keluar tidak boleh di masa depan'; return; }
+  if(item.tanggal && tanggal<item.tanggal){ err.textContent = 'Tanggal keluar lebih awal dari tanggal perolehan'; return; }
   if(!alasan){ err.textContent = 'Pilih alasan dulu'; return; }
   var ket = (document.getElementById('keluar-asetbio-ket').value||'').trim();
   var harga = 0, akun = '';
@@ -20828,8 +20997,10 @@ function simpanKeluarkanAsetBio(){
     if(!(gagalQty>0)){ err.textContent = 'Isi jumlah yang gagal panen'; return; }
     if(!gagalSatuan){ err.textContent = 'Isi satuannya juga (ekor, kg, pohon, ...)'; return; }
   }
+  var sisaUnit = total - qty;
+  if(sisaUnit>0) item = asetBioPecah(item, qty); /* mulai sini 'item' = bagian yang keluar */
   item.dikeluarkan = true;
-  item.tanggalKeluar = todayISO();
+  item.tanggalKeluar = tanggal;
   item.alasanKeluar = alasan;
   item.ketKeluar = ket;
   if(alasan==='Gagal Panen'){
@@ -20844,7 +21015,7 @@ function simpanKeluarkanAsetBio(){
       var pmbJatuhTempo = document.getElementById('keluar-asetbio-piutang-jatuh-tempo').value||'';
       item.statusPembayaran = 'Piutang';
       DATA.piutang.push({
-        tanggal: todayISO(), metode: akun, jumlah: harga,
+        tanggal: tanggal, metode: akun, jumlah: harga,
         nama: pmbNama || ('Pembeli aset "'+item.nama+'"'), status:'Berjalan',
         jatuhTempo: pmbJatuhTempo,
         ket: 'Piutang dari jual aset biologis "'+item.nama+'"', linkId: item.id, linkKind: 'asetbio-jual'
@@ -20852,7 +21023,7 @@ function simpanKeluarkanAsetBio(){
     } else {
       item.statusPembayaran = 'Diterima';
       DATA.pemasukan.push({
-        tanggal: todayISO(), sumber: 'Jual Aset Biologis', metode: akun,
+        tanggal: tanggal, sumber: 'Jual Aset Biologis', metode: akun,
         jumlah: harga, ket: 'Jual aset biologis "'+item.nama+'"', linkId: item.id, linkKind: 'asetbio-jual'
       });
     }
@@ -20862,14 +21033,25 @@ function simpanKeluarkanAsetBio(){
   renderAsetBioList();
   updateApAsetOptions();
   renderPemasukanList();
+  renderPengeluaranList();
   renderPiutangList();
   renderReminders();
   toast(alasan==='Dijual' && KELUAR_ASETBIO_BAYAR==='piutang'
     ? 'Aset biologis terjual, belum dibayar — otomatis dicatat sebagai Piutang '+fmt(harga)
-    : 'Aset biologis dikeluarkan');
+    : qty+' unit dikeluarkan'+(sisaUnit>0 ? ', sisa '+sisaUnit+' unit' : ''));
 }
 /* ============ CATAT PANEN / PRODUKSI ============ */
+function updateArAsetOptions(){
+  var el = document.getElementById('ar-aset'); if(!el) return;
+  var cur = el.value, aktif = DATA.asetbio.filter(function(x){ return !x.dikeluarkan; });
+  el.innerHTML = aktif.length ? aktif.map(function(x){ return '<option value="'+escapeHtml(x.id)+'">'+escapeHtml(x.nama)+'</option>'; }).join('') : '<option value="">Belum ada aset biologis aktif</option>';
+  if(aktif.some(function(x){ return x.id===cur; })) el.value = cur;
+  var rek = document.getElementById('ar-rekening'), curR = rek.value;
+  fillSelectAccountsWithBlank('ar-rekening', ACCOUNTS, 'Tidak potong saldo'); rek.value = curR; if(rek.selectedIndex<0) rek.value = '';
+  var tgl = document.getElementById('ar-tanggal'); if(!tgl.value) tgl.value = todayISO();
+}
 function updateApAsetOptions(){
+  updateArAsetOptions();
   var el = document.getElementById('ap-aset');
   if(!el) return;
   var aktif = DATA.asetbio.filter(function(x){ return !x.dikeluarkan; });
@@ -21006,7 +21188,7 @@ function renderPanenSummary(){
     var yrList = Object.keys(years).sort().reverse();
     var maxJual = Math.max.apply(null, yrList.map(function(y){ return years[y].jual; }).concat([1]));
     var totalJual = yrList.reduce(function(t,y){ return t+years[y].jual; },0);
-    var modal = aset ? (aset.harga||0) : 0;
+    var modal = aset ? (aset.harga||0) + (DATA.asetbio||[]).reduce(function(t,c){ return t+(c.asalId===id ? (c.harga||0) : 0); },0) : 0;
     var roi = modal>0 ? Math.round(totalJual/modal*100) : null;
     html += '<div style="padding:12px 0; border-bottom:1px solid var(--line);">'+
       '<div style="display:flex; align-items:baseline; justify-content:space-between; gap:8px;"><b style="font-size:14px;">'+escapeHtml(aset?aset.nama:'(aset dihapus)')+'</b>'+
@@ -21022,6 +21204,7 @@ function renderPanenSummary(){
   el.innerHTML = html;
 }
 function renderAsetBioPanenList(){
+  renderAsetBioRawatList();
   renderPanenSummary();
   renderMusimBanner();
   var el = document.getElementById('ap-panen-list');
@@ -21306,7 +21489,8 @@ function renderAsetBioList(){
     kvHtml += bioRawatHtml(x.id);
     var actionsHtml = selesai
       ? '<span data-ab-action="hapus" data-ab-id="'+x.id+'" style="font-size:11px; font-weight:700; color:var(--danger); cursor:pointer;">Hapus Permanen</span>'
-      : '<span data-ab-action="edit" data-ab-id="'+x.id+'" style="font-size:11px; font-weight:700; color:var(--primary); cursor:pointer;">Edit / Update Nilai</span>'+
+      : '<span data-ab-action="rawat" data-ab-id="'+x.id+'" style="font-size:11px; font-weight:700; color:var(--primary); cursor:pointer;">Catat Perawatan</span>'+
+        '<span data-ab-action="edit" data-ab-id="'+x.id+'" style="font-size:11px; font-weight:700; color:var(--primary); cursor:pointer;">Edit / Update Nilai</span>'+
         '<span data-ab-action="panen" data-ab-id="'+x.id+'" style="font-size:11px; font-weight:700; color:var(--pos); cursor:pointer;">Catat Panen</span>'+
         '<span data-ab-action="keluarkan" data-ab-id="'+x.id+'" style="font-size:11px; font-weight:700; color:var(--danger); cursor:pointer;">Keluarkan</span>';
     html += '<div class="card inv-item-card" style="padding:12px; margin-bottom:10px; display:flex; gap:12px; align-items:flex-start;'+(selesai?' opacity:.7;':'')+'">'+
@@ -21326,7 +21510,7 @@ function renderAsetBioList(){
         (x.catatan ? '<div class="inv-sub">'+escapeHtml(x.catatan)+'</div>' : '')+
         kvHtml+
         (x.dikeluarkan ? '<div class="inv-meta">Dikeluarkan '+(x.tanggalKeluar||'-')+' • '+escapeHtml(x.alasanKeluar||'-')+(x.jumlahGagal?' • Gagal '+x.jumlahGagal+' '+escapeHtml(x.satuanGagal||''):'')+(x.ketKeluar?' • '+escapeHtml(x.ketKeluar):'')+(x.hargaJual?' • Terjual '+fmt(x.hargaJual)+(x.statusPembayaran==='Piutang'?' (belum diterima)':''):'')+'</div>' : '')+
-        '<div style="display:flex; gap:14px; margin-top:8px; flex-wrap:wrap;">'+actionsHtml+'</div>'+
+        '<div class="ab-actions'+(selesai?' satu':'')+'">'+actionsHtml+'</div>'+
       '</div>'+
     '</div>';
   });
@@ -21339,6 +21523,10 @@ function renderAsetBioList(){
       if(action==='edit') asetBioEditStart(id);
       else if(action==='hapus') asetBioDelete(id);
       else if(action==='keluarkan') bukaKeluarkanAsetBio(id);
+      else if(action==='rawat'){
+        document.getElementById('ar-aset').value = id;
+        document.getElementById('ar-card').scrollIntoView({behavior:'smooth', block:'start'});
+      }
       else if(action==='panen'){
         var sel = document.getElementById('ap-aset');
         if(sel) sel.value = id;
@@ -21535,6 +21723,15 @@ function handleImportAsetBioCSV(file){
           countPanen++;
         });
       }
+      var rawatSection = sections.filter(function(s){ return /PERAWATAN/i.test(s.title); })[0];
+      if(rawatSection){
+        rawatSection.rows.forEach(function(row){
+          var o = csvRowToObj(rawatSection.header, row), asetId = namaToId[(o['Nama Aset']||'').trim()];
+          if(!asetId) return;
+          DATA.rawatAsetBio.push({ id:genId('rw'), asetBioId:asetId, tanggal:(o['Tanggal']||'').trim() || todayISO(), kegiatan:(o['Jenis Perawatan']||'').trim() || 'Lainnya',
+            biaya:parseFloat(o['Biaya (Rp)']) || 0, rekening:(o['Rekening']||'').trim(), ket:(o['Keterangan']||'').trim() });
+        });
+      }
       if(countAset===0 && countPanen===0){ toast('Nggak ada baris valid yang bisa diimpor'); return; }
       saveData();
       fillSelectWithBlank('ab-lokasi', DATA.lokasiInventaris, 'Belum diisi');
@@ -21612,6 +21809,11 @@ function exportAsetBioCSV(){
   panenList.forEach(function(x){
     rows.push([x.tanggal||'', namaAsetById[x.asetBioId]||'(aset dihapus)', x.jenis||'', x.jumlah?Math.round(x.jumlah):'', x.rekening||'', x.keterangan||'', x.qtyHasil||'', x.satuan||'']);
   });
+
+  rows.push([]);
+  rows.push(['=== RIWAYAT PERAWATAN ===']);
+  rows.push(['Tanggal','Nama Aset','Jenis Perawatan','Biaya (Rp)','Rekening','Keterangan']);
+  bioRawatData('').forEach(function(x){ rows.push([x.tanggal||'', namaAsetById[x.asetBioId]||'(aset dihapus)', x.kegiatan, x.biaya?Math.round(x.biaya):'', x.rekening, x.ket]); });
 
   downloadCSV('tumbuh-kaya-asetbiologis-'+todayISO()+'.csv', rows);
 }
@@ -24708,7 +24910,7 @@ function exportLaporanPDF(){
       if(!ks.length) return;
       var hm = '<div class="pr-section"><h2><span class="n">09</span>Pengeluaran per Merchant</h2>'+
         '<table><thead><tr><th>Merchant / Aplikasi</th><th class="num">Transaksi</th><th class="num">Jumlah</th><th class="num">Porsi</th></tr></thead><tbody>'+
-        ks.slice(0,15).map(function(k){ return '<tr><td>'+escapeHtml(k)+'</td><td class="num">'+mm[k].n+'</td><td class="num">'+fmt(mm[k].v)+'</td><td class="num">'+(tot>0 ? (mm[k].v/tot*100).toFixed(mm[k].v/tot<0.1?1:0) : 0)+'%</td></tr>'; }).join('')+
+        ks.slice(0,15).map(function(k){ var mc = typeof merchantByName==='function' ? merchantByName(k) : null; return '<tr><td>'+(mc && mc.img ? '<span class="pr-mc" style="background:'+(mc.bg||'#fff')+';"><img src="'+mc.img+'" alt=""></span>' : '')+escapeHtml(k)+'</td><td class="num">'+mm[k].n+'</td><td class="num">'+fmt(mm[k].v)+'</td><td class="num">'+(tot>0 ? (mm[k].v/tot*100).toFixed(mm[k].v/tot<0.1?1:0) : 0)+'%</td></tr>'; }).join('')+
         (ks.length>15 ? '<tr><td colspan="4" style="color:#999;">+ '+(ks.length-15)+' merchant lainnya</td></tr>' : '')+
         '<tr class="total-row"><td>Total bermerchant</td><td class="num">'+ks.reduce(function(t,k){ return t+mm[k].n; },0)+'</td><td class="num">'+fmt(tot)+'</td><td class="num"></td></tr></tbody></table>'+
         '<div class="pr-zero">Hanya transaksi yang memilih Merchant / Aplikasi. Transaksi tanpa merchant tidak masuk tabel ini.</div></div>';
@@ -24739,15 +24941,15 @@ function exportLaporanPDF(){
         list.forEach(function(r){ if(!gr[r.ins]){ gr[r.ins]=[]; ord.push(r.ins); } gr[r.ins].push(r); });
         var sm = function(a){ return a.reduce(function(t,r){ return t+r.sisa; },0); };
         ord.sort(function(a,b){ return sm(gr[b])-sm(gr[a]); });
-        var b = '<table><thead><tr><th>'+judul+'</th><th class="num">Modal tertanam</th><th class="num">%</th></tr></thead><tbody>';
+        var b = '<table><thead><tr><th>'+judul+'</th><th>Aplikasi beli</th><th class="num">Modal tertanam</th><th class="num">%</th></tr></thead><tbody>';
         ord.forEach(function(ins){
           var sub = sm(gr[ins]);
-          b += '<tr class="pr-ins"><td><span class="pr-ins-ic" style="background:'+(INSTR_COLOR[ins]||'#64748B')+';">'+(INSTR_SVG[ins]||'')+'</span><b>'+escapeHtml(ins)+'</b></td><td class="num"><b>'+fmt(sub)+'</b></td><td class="num">'+(total>0?Math.round(sub/total*100):0)+'%</td></tr>';
+          b += '<tr class="pr-ins"><td><span class="pr-ins-ic" style="background:'+(INSTR_COLOR[ins]||'#64748B')+';">'+(INSTR_SVG[ins]||'')+'</span><b>'+escapeHtml(ins)+'</b></td><td></td><td class="num"><b>'+fmt(sub)+'</b></td><td class="num">'+(total>0?Math.round(sub/total*100):0)+'%</td></tr>';
           if(!anonP) gr[ins].sort(function(a,c){ return c.sisa-a.sisa; }).slice(0,8).forEach(function(r){
-            b += '<tr class="pr-anak"><td style="padding-left:18px;">'+prProdLogo(r.ins, r.kode, r.platform)+escapeHtml(r.kode)+(r.platform?' @ '+escapeHtml(r.platform):'')+'</td><td class="num">'+fmt(r.sisa)+'</td><td class="num"></td></tr>';
+            b += '<tr class="pr-anak"><td style="padding-left:18px;">'+prProdLogo(r.ins, r.kode, r.platform)+escapeHtml(r.kode)+'</td><td>'+escapeHtml(r.platform||'-')+'</td><td class="num">'+fmt(r.sisa)+'</td><td class="num"></td></tr>';
           });
         });
-        return b+'<tr class="pr-sub"><td>Total</td><td class="num">'+fmt(total)+'</td><td class="num"></td></tr></tbody></table>';
+        return b+'<tr class="pr-sub"><td colspan="2">Total</td><td class="num">'+fmt(total)+'</td><td class="num"></td></tr></tbody></table>';
       };
       ppH += ppBlock('Portofolio Investasi', ppos.inv, ppos.totalInv) + (ppos.inv.length && ppos.simp.length ? '<div style="height:8px;"></div>' : '') + ppBlock('Portofolio Simpanan (terkunci)', ppos.simp, ppos.totalSimp);
       ppH += '<div class="pr-zero">Angka = modal pokok yang masih tertanam, bukan nilai pasar. Simpanan terkunci (Simpanan Koperasi, Taspen) tidak bisa dicairkan kapan saja, jadi tidak dihitung sebagai dana darurat di skor kesehatan keuangan, tapi tetap masuk aset di Kekayaan Bersih lewat saldo rekeningnya.</div></div>';
@@ -24882,11 +25084,11 @@ function exportLaporanPDF(){
     }
     if(iv.bioN>0){
       var abL = (DATA.asetbio||[]).filter(function(x){ return !x.dikeluarkan; }).sort(function(a,b){ return (b.harga||0)-(a.harga||0); });
-      h += '<table><thead><tr><th>Aset biologis aktif</th><th>Diperoleh</th><th class="num">Modal</th></tr></thead><tbody>'+
-        abL.slice(0,10).map(function(x){ return '<tr><td>'+escapeHtml(x.nama||'-')+(x.jenis ? ' <span style="color:#888;">('+escapeHtml(x.jenis)+(x.qty>1 ? ', '+x.qty : '')+')</span>' : '')+'</td><td>'+escapeHtml(x.tanggal ? fmtTglIndo(x.tanggal) : '-')+'</td><td class="num">'+fmt(x.harga||0)+'</td></tr>'; }).join('')+
-        (abL.length>10 ? '<tr><td colspan="3" style="color:#999;">+ '+(abL.length-10)+' aset lainnya</td></tr>' : '')+
-        '<tr class="total-row"><td colspan="2">Total modal ('+iv.bioN+' aset)</td><td class="num">'+fmt(iv.bioModal)+'</td></tr>'+
-        '<tr><td colspan="2">Estimasi nilai wajar (per '+fmtTglIndo(end)+')</td><td class="num">'+fmt(iv.bioWajar)+'</td></tr></tbody></table>';
+      h += '<table><thead><tr><th>Aset biologis aktif</th><th class="num">Qty</th><th>Diperoleh</th><th class="num">Modal</th></tr></thead><tbody>'+
+        abL.slice(0,10).map(function(x){ return '<tr><td>'+escapeHtml(x.nama||'-')+(x.jenis ? ' <span style="color:#888;">('+escapeHtml(x.jenis)+')</span>' : '')+'</td><td class="num">'+escapeHtml(String(x.qty||1))+'</td><td>'+escapeHtml(x.tanggal ? fmtTglIndo(x.tanggal) : '-')+'</td><td class="num">'+fmt(x.harga||0)+'</td></tr>'; }).join('')+
+        (abL.length>10 ? '<tr><td colspan="4" style="color:#999;">+ '+(abL.length-10)+' aset lainnya</td></tr>' : '')+
+        '<tr class="total-row"><td colspan="3">Total modal ('+iv.bioN+' aset)</td><td class="num">'+fmt(iv.bioModal)+'</td></tr>'+
+        '<tr><td colspan="3">Estimasi nilai wajar (per '+fmtTglIndo(end)+')</td><td class="num">'+fmt(iv.bioWajar)+'</td></tr></tbody></table>';
     }
     if(panenP.length){
       var pj = {}, pt = 0;
@@ -25795,6 +25997,38 @@ function nwRangeSeries(from, to){
   });
   return { rows:rows, labels:labels };
 }
+var _grZoomAktif = null;
+var GR_ZOOM = [7, 14, 31, 92, 183, 365, 730, 1825];
+function grZoom(aksi, from, to, onChange){
+  var R = NW_RANGE, hari = 864e5, today = todayISO();
+  var akhir = to>today ? today : to, a = nwParse(from), b = nwParse(akhir);
+  var n = Math.round((b-a)/hari)+1;
+  var geser = function(d, k){ var x = new Date(d); x.setDate(x.getDate()+k); return x; };
+  if(aksi==='in' || aksi==='out'){
+    var baru = aksi==='in' ? GR_ZOOM.filter(function(z){ return z<n; }).pop() : GR_ZOOM.filter(function(z){ return z>n; })[0];
+    if(!baru){ toast(aksi==='in' ? 'Sudah paling dekat (per tanggal)' : 'Sudah paling jauh'); return; }
+    a = geser(b, -(baru-1));
+  } else {
+    var lompat = Math.max(1, Math.round(n/2)) * (aksi==='kiri' ? -1 : 1);
+    var nb = geser(b, lompat); if(nwIso(nb)>today) nb = nwParse(today);
+    b = nb; a = geser(b, -(n-1));
+  }
+  R.preset = 'custom'; R.from = nwIso(a); R.to = nwIso(b); onChange();
+}
+/* cubit dua jari di area grafik */
+(function(){
+  var awal = 0;
+  function jarak(e){ var a=e.touches[0], b=e.touches[1]; return Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY); }
+  function diGrafik(e){ return e.target && e.target.closest && e.target.closest('.lp-chart-panel'); }
+  document.addEventListener('touchstart', function(e){ awal = (e.touches.length===2 && diGrafik(e)) ? jarak(e) : 0; }, {passive:true});
+  document.addEventListener('touchmove', function(e){
+    if(!awal || e.touches.length!==2) return;
+    e.preventDefault();
+    var r = jarak(e)/awal;
+    if((r>1.3 || r<0.75) && _grZoomAktif){ awal = 0; _grZoomAktif(r>1 ? 'in' : 'out'); }
+  }, {passive:false});
+  document.addEventListener('touchend', function(){ awal = 0; }, {passive:true});
+})();
 function nwRenderRange(year, onChange, elId){
   var el = document.getElementById(elId || 'networth-range'); if(!el) return;
   var today = todayISO(), R = NW_RANGE;
@@ -25823,6 +26057,23 @@ function nwRenderRange(year, onChange, elId){
   }
   document.getElementById('nw-from').addEventListener('change', dateChanged);
   document.getElementById('nw-to').addEventListener('change', dateChanged);
+}
+/* Tombol zoom & geser ditaruh di kartu grafik yang sedang tampil; zoom paling dekat = per tanggal */
+function grPasangZoom(key){
+  document.querySelectorAll('.gr-zoombox').forEach(function(x){ x.parentNode.removeChild(x); });
+  var panel = document.querySelector('.lp-chart-panel[data-lp-key="'+key+'"]');
+  if(!panel || key==='investasi'){ _grZoomAktif = null; return; }
+  var from = GR_CTX.from, to = GR_CTX.to, today = todayISO();
+  var days = Math.round((nwParse(to)-nwParse(from))/864e5);
+  var harian = key==='networth' ? 45 : 31;
+  var satuan = (key==='networth' && GR_CTX.tahun) ? 'per bulan' : (GR_CTX.tahun ? 'per bulan' : (days<=harian ? 'per tanggal' : (days<=200 ? 'per minggu' : 'per bulan')));
+  var box = document.createElement('div'); box.className = 'gr-zoombox';
+  box.innerHTML = '<div class="gr-zoom-ket">'+nwFmtTgl(from)+' \u2013 '+nwFmtTgl(to>today && from<=today ? today : to)+' \u2022 <b>'+satuan+'</b></div><div class="nw-zoom">'+
+    [['kiri','\u2039','Geser mundur'],['out','\u2212','Zoom out'],['in','+','Zoom in'],['kanan','\u203a','Geser maju']].map(function(z){ return '<button type="button" data-z="'+z[0]+'" aria-label="'+z[2]+'" title="'+z[2]+'">'+z[1]+'</button>'; }).join('')+'</div>';
+  var grafik = document.getElementById('chart-'+key);
+  if(grafik) grafik.parentNode.insertBefore(box, grafik); else panel.appendChild(box);
+  _grZoomAktif = function(aksi){ grZoom(aksi, from, to, renderGrafik); };
+  box.querySelectorAll('[data-z]').forEach(function(b){ b.addEventListener('click', function(){ _grZoomAktif(b.getAttribute('data-z')); }); });
 }
 function renderNetWorth(year){
   var el = document.getElementById('chart-networth');
@@ -25987,6 +26238,20 @@ function grBuckets(year){
   out.keep = out.bk.filter(function(x){ return x.start<=today; }).length;
   return out;
 }
+var LP_STOK_ITEM = '';
+function lapStokPilih(){
+  var wrap = document.getElementById('chart-stok'); if(!wrap) return;
+  var sel = document.getElementById('lp-stok-item');
+  if(!sel){
+    sel = document.createElement('select'); sel.id = 'lp-stok-item'; sel.setAttribute('aria-label','Filter item stok'); sel.style.cssText = 'width:100%;margin-bottom:10px';
+    wrap.parentNode.insertBefore(sel, wrap);
+    sel.addEventListener('change', function(){ LP_STOK_ITEM = sel.value; window._lapStok(); });
+  }
+  var set = {}; (DATA.belanja||[]).concat(DATA.stokKeluar||[]).forEach(function(x){ if(x.item) set[x.item]=1; });
+  if(LP_STOK_ITEM && !set[LP_STOK_ITEM]) LP_STOK_ITEM = '';
+  sel.innerHTML = '<option value="">Semua item</option>'+Object.keys(set).sort(function(a,b){ return a.localeCompare(b,'id'); }).map(function(n){ return '<option value="'+escapeHtml(n)+'">'+itemHtml(n)+'</option>'; }).join('');
+  sel.value = LP_STOK_ITEM;
+}
 function renderChartPanel(key, elId, labels, datasets, kind){
   var el = document.getElementById(elId);
   datasets = chartFixGray(datasets);
@@ -26126,12 +26391,16 @@ function renderGrafik(){
   }
   if(want('stok')){
   // 5b. Kinerja stok: pembelian vs stok keluar (HPP FIFO)
+  window._lapStok = function(){
+  lapStokPilih();
   var _fk = null; try{ _fk = fifoHitung(); }catch(eFk){}
   var dsStok = [
-    { label:'Pembelian stok', color:'#2DD4BF', data: BK.map(function(b){ var t=0; (DATA.belanja||[]).forEach(function(x){ if(x.item && x.tanggal>=b.start && x.tanggal<=b.end) t+=(+x.jumlah||0); }); return t; }) },
-    { label:'Stok keluar (HPP)', color:'#F59E0B', data: BK.map(function(b){ var t=0; (DATA.stokKeluar||[]).forEach(function(k,i){ if(k.item && !k.sesuai && k.tanggal>=b.start && k.tanggal<=b.end) t+=(_fk && _fk.cost ? (_fk.cost[i]||0) : 0); }); return t; }) }
+    { label:'Pembelian stok', color:'#2DD4BF', data: BK.map(function(b){ var t=0; (DATA.belanja||[]).forEach(function(x){ if(x.item && (!LP_STOK_ITEM || x.item===LP_STOK_ITEM) && x.tanggal>=b.start && x.tanggal<=b.end) t+=(+x.jumlah||0); }); return t; }) },
+    { label:'Stok keluar (HPP)', color:'#F59E0B', data: BK.map(function(b){ var t=0; (DATA.stokKeluar||[]).forEach(function(k,i){ if(k.item && (!LP_STOK_ITEM || k.item===LP_STOK_ITEM) && !k.sesuai && k.tanggal>=b.start && k.tanggal<=b.end) t+=(_fk && _fk.cost ? (_fk.cost[i]||0) : 0); }); return t; }) }
   ];
   renderChartPanel('stok', 'chart-stok', labels, dsStok, 'bar');
+  };
+  window._lapStok();
 
   }
   // 6. Pembelian & penjualan investasi per instrumen (bulanan)
@@ -26217,6 +26486,7 @@ function renderGrafik(){
   renderChartPanel('tagihan', 'chart-tagihan', labels, dsTagihan, 'bar');
   }
   } finally { _nwBeliCache = null; }
+  grPasangZoom(_selG);
 }
 function applyLpChartVisibility(){
   var sel = document.getElementById('lp-chart-pilih');
@@ -27215,7 +27485,7 @@ if(document.readyState==='loading'){
   function fail(e){ console.error(e); toast((e && e.message) ? e.message : String(e)); }
 
   function unggahAset(){
-    var koleksi = ['inventaris','asetbio','panenAsetBio'];
+    var koleksi = ['inventaris','asetbio','panenAsetBio','rawatAsetBio'];
     var all = { app:'tumbuh-kaya-aset', versi:1, dibuat:new Date().toISOString() };
     koleksi.forEach(function(k){ all[k] = DATA[k] || []; });
     var text = JSON.stringify(all), nama = 'aset-tumbuh-kaya.json', KEY = 'tk_aset_file_'+((CURRENT_USER&&CURRENT_USER.id)||'');
@@ -40376,7 +40646,7 @@ function renderSaldoGarisBersih(el, labels, datasets){
   var WARNA = ['#2DD4BF','#F59E0B','#60A5FA','#F472B6'], ABU = '#94A3B8';
   function fv(v){ return saldoHidden ? '••••' : fmtShort(v); }
   function draw(){
-    var R = SALDO_UI2.rng; var n = (R>0) ? Math.min(R, nAll) : nAll; var a0 = nAll-n;
+    var R = (typeof GR_CTX==='undefined' || GR_CTX.tahun) ? SALDO_UI2.rng : 0; var n = (R>0) ? Math.min(R, nAll) : nAll; var a0 = nAll-n;
     /* urut berdasar saldo terakhir; 4 teratas jadi garis sendiri, sisanya digabung "Lainnya" */
     var urut = aktif.slice().sort(function(x,y){ return (y.data[nAll-1]||0)-(x.data[nAll-1]||0); });
     var top = urut.slice(0,4), sisa = urut.slice(4);
@@ -40385,47 +40655,33 @@ function renderSaldoGarisBersih(el, labels, datasets){
     function ds_sum(arr,from,to){ var o=[]; for(var i=from;i<to;i++){ o.push(arr.reduce(function(t,d){ return t+(d.data[i]||0); },0)); } return o; }
     var lab = labels.slice(a0, nAll);
     var sel = (SALDO_UI2.sel===null || SALDO_UI2.sel>n-1) ? n-1 : SALDO_UI2.sel;
-    var tampil = ser.filter(function(z){ return !SALDO_UI2.off[z.nama]; });
-    var lo = 0, hi = 0;
-    tampil.forEach(function(z){ z.data.forEach(function(v){ v=v||0; if(v>hi) hi=v; if(v<lo) lo=v; }); });
-    if(hi===lo) hi = lo+1;
-    var VW = 300, VH = 118, x0 = 12, x1 = 288, yT = 10, yB = 94;
-    function X(i){ return n>1 ? x0 + i*(x1-x0)/(n-1) : (x0+x1)/2; }
-    function Y(v){ return yB - ((v-lo)/(hi-lo))*(yB-yT); }
-    var g = '<line x1="'+x0+'" x2="'+x1+'" y1="'+Y(0).toFixed(1)+'" y2="'+Y(0).toFixed(1)+'" stroke="currentColor" opacity=".18" stroke-width="1"'+(lo<0?' stroke-dasharray="3 3"':'')+'/>';
-    var guide = '<line x1="'+X(sel).toFixed(1)+'" x2="'+X(sel).toFixed(1)+'" y1="'+yT+'" y2="'+yB+'" stroke="currentColor" opacity=".25" stroke-dasharray="3 3"/>';
-    var garis = tampil.map(function(z){
-      var pts = z.data.map(function(v,i){ return X(i).toFixed(1)+','+Y(v||0).toFixed(1); }).join(' ');
-      var dots = z.data.map(function(v,i){ var big = i===sel; return '<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(v||0).toFixed(1)+'" r="'+(big?5:(n>14?0:3.5))+'" fill="'+z.warna+'"'+(big?' stroke="var(--surface,#111)" stroke-width="2"':'')+'/>'; }).join('');
-      return '<polyline fill="none" stroke="'+z.warna+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="'+pts+'"/>'+dots;
-    }).join('');
-    var m = n<=6 ? n : 5, xl = '';
-    for(var k=0;k<m;k++){ var ix = m>1 ? Math.round(k*(n-1)/(m-1)) : 0; xl += '<text x="'+X(ix).toFixed(1)+'" y="113" text-anchor="'+(k===0&&m>1?'start':(k===m-1&&m>1?'end':'middle'))+'" font-size="10" fill="currentColor" opacity=".7">'+lab[ix]+'</text>'; }
+    /* satu grafik per rekening: tidak ada garis yang saling menimpa, tiap rekening punya skalanya sendiri */
     var rng = [[3,'3 bln'],[6,'6 bln'],[12,'1 thn'],[0,'Semua']].map(function(r){ return '<button type="button" data-skr="'+r[0]+'" class="'+(R===r[0]?'on':'')+'">'+r[1]+'</button>'; }).join('');
-    var lg = ser.map(function(z){ return '<button type="button" data-skl="'+escapeHtml(z.nama)+'" class="'+(SALDO_UI2.off[z.nama]?'off':'')+'"><b style="background:'+z.warna+'"></b>'+escapeHtml(z.nama)+(z.gabung?' ('+z.gabung+')':'')+'</button>'; }).join('');
-    var tot = ser.reduce(function(t,z){ return t+(z.data[sel]||0); },0);
-    var read = '<b>'+lab[sel]+'</b> · Total <b>'+(saldoHidden?'Rp••••••':fmtShort(tot))+'</b>';
-    var maks = 6, semua = SALDO_UI2.semua;
-    var warnaDari = {}; top.forEach(function(ds,i){ warnaDari[ds.label] = WARNA[i]; });
-    var rows = urut.map(function(ds,i){
-      var v = ds.data[a0+sel]||0;
-      return '<div class="sk-row"'+((!semua && i>=maks)?' hidden':'')+'><i style="background:'+(warnaDari[ds.label]||ABU)+'"></i><span>'+escapeHtml(ds.label)+'</span><b class="mono'+(v<0?' neg':'')+'">'+fv(v)+'</b></div>';
+    var tot = urut.reduce(function(t,d){ return t+(d.data[a0+sel]||0); },0);
+    var maks = 6, semua = SALDO_UI2.semua, VW = 300, VH = 46, x0 = 6, x1 = 294;
+    function X(i){ return n>1 ? x0 + i*(x1-x0)/(n-1) : (x0+x1)/2; }
+    var kartu = urut.map(function(ds,i){
+      if(!semua && i>=maks) return '';
+      var d = ds.data.slice(a0), v = d[sel]||0, lo = 0, hi = 0;
+      d.forEach(function(q){ q=q||0; if(q>hi) hi=q; if(q<lo) lo=q; }); if(hi===lo) hi = lo+1;
+      function Y(q){ return 40 - ((q-lo)/(hi-lo))*34; }
+      var c = v<0 ? '#F87171' : '#2DD4BF';
+      var pts = d.map(function(q,j){ return X(j).toFixed(1)+','+Y(q||0).toFixed(1); }).join(' ');
+      var dots = d.map(function(q,j){ return j===sel || n<=14 ? '<circle cx="'+X(j).toFixed(1)+'" cy="'+Y(q||0).toFixed(1)+'" r="'+(j===sel?4.5:2.8)+'" fill="'+c+'"/>' : ''; }).join('');
+      return '<div style="padding:10px 0;border-bottom:1px solid var(--line);"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13.5px;"><span>'+escapeHtml(ds.label)+'</span><b class="mono'+(v<0?' neg':'')+'">'+fv(v)+'</b></div>'+
+        '<svg class="sk-svg sk-mini" viewBox="0 0 '+VW+' '+VH+'" style="display:block;width:100%;height:auto;touch-action:pan-y;" role="img" aria-label="Saldo '+escapeHtml(ds.label)+'"><line x1="'+x0+'" x2="'+x1+'" y1="'+Y(0).toFixed(1)+'" y2="'+Y(0).toFixed(1)+'" stroke="currentColor" opacity=".2" stroke-dasharray="3 3"/><polyline fill="none" stroke="'+c+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="'+pts+'"/>'+dots+'</svg></div>';
     }).join('');
     var more = urut.length>maks ? '<button type="button" class="sk-more" data-skm="1">'+(semua?'Ringkas':'Lihat semua ('+urut.length+' rekening)')+'</button>' : '';
-    el.innerHTML = '<div class="sk-wrap"><div class="sk-rng">'+rng+'</div><div class="sk-lg">'+lg+'</div><div class="sk-read">'+read+'</div>'+
-      '<svg class="sk-svg" viewBox="0 0 '+VW+' '+VH+'" role="img" aria-label="Grafik saldo per rekening">'+g+guide+garis+xl+
-      '<rect x="0" y="0" width="'+VW+'" height="'+VH+'" fill="transparent" class="sk-hit"/></svg>'+
-      '<div class="sk-list">'+rows+'</div>'+more+'</div>';
-    var svg = el.querySelector('.sk-svg');
-    function pick(ev){
-      var r = svg.getBoundingClientRect(); if(!r.width) return;
-      var px = (ev.clientX - r.left)*VW/r.width;
-      var i = n>1 ? Math.round((px-x0)/(x1-x0)*(n-1)) : 0; i = Math.max(0, Math.min(n-1, i));
-      if(i!==SALDO_UI2.sel){ SALDO_UI2.sel = i; draw(); }
-    }
-    var hit = el.querySelector('.sk-hit');
-    hit.addEventListener('pointerdown', pick);
-    hit.addEventListener('pointermove', function(ev){ if(ev.pointerType==='mouse' || ev.buttons) pick(ev); });
+    var sumbu = '<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-2);margin-top:4px;"><span>'+lab[0]+'</span><span>'+lab[n-1]+'</span></div>';
+    el.innerHTML = '<div class="sk-wrap"><div class="sk-rng">'+rng+'</div><div class="sk-read"><b>'+lab[sel]+'</b> · Total <b>'+(saldoHidden?'Rp••••••':fmtShort(tot))+'</b></div><div style="font-size:11.5px;color:var(--text-2);">Ketuk grafik untuk melihat titik lain. Skala tiap rekening berbeda; garis putus-putus = Rp0.</div>'+kartu+sumbu+more+'</div>';
+    Array.prototype.forEach.call(el.querySelectorAll('.sk-mini'), function(svg){
+      svg.addEventListener('click', function(ev){
+        var r = svg.getBoundingClientRect(); if(!r.width) return;
+        var px = (ev.clientX - r.left)*VW/r.width;
+        var i = n>1 ? Math.round((px-x0)/(x1-x0)*(n-1)) : 0; i = Math.max(0, Math.min(n-1, i));
+        if(i!==SALDO_UI2.sel){ SALDO_UI2.sel = i; draw(); }
+      });
+    });
   }
   el.onclick = function(ev){
     var t = ev.target.closest ? ev.target : null; if(!t) return;
@@ -40439,3 +40695,38 @@ function renderSaldoGarisBersih(el, labels, datasets){
 </script>
 </body>
 </html>
+
+<style id="pr-kolom">
+@media print{
+html body #print-area .pr-mc{display:inline-flex; width:16px; height:16px; border-radius:5px; overflow:hidden; vertical-align:middle; margin-right:7px; -webkit-print-color-adjust:exact; print-color-adjust:exact;}
+html body #print-area .pr-mc img{width:100%; height:100%; object-fit:contain;}
+}
+</style>
+
+<style id="gr-zoom-css">
+.nw-zoom{display:flex; gap:8px; margin-top:8px;}
+.nw-zoom button{flex:1; font:inherit; font-size:18px; font-weight:800; line-height:1; padding:9px 0; border-radius:12px; border:1px solid var(--line); background:transparent; color:inherit; cursor:pointer;}
+.lp-chart-panel svg{touch-action:pan-y;}
+.gr-zoombox{margin:0 0 12px;}
+.gr-zoom-ket{font-size:11.5px; color:var(--text-2); text-align:center;}
+html body .gr-zoombox .nw-zoom button, html body #keluar-asetbio-semua{height:40px; border-radius:12px; border:1px solid rgba(45,212,191,.40) !important; background:rgba(45,212,191,.10) !important; color:var(--text) !important; font-family:inherit; font-weight:800; cursor:pointer;}
+html body #keluar-asetbio-semua{height:auto; font-size:13px;}
+html body .gr-zoombox .nw-zoom button:active{background:rgba(45,212,191,.28) !important;}
+.lp-chart-panel > h3{flex-wrap:wrap; row-gap:8px;}
+.ab-actions{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;}
+.ab-actions.satu{grid-template-columns:1fr;}
+html body .ab-actions > [data-ab-action]{display:flex; align-items:center; justify-content:center; text-align:center; min-height:34px; margin:0 !important;}
+.ar-mini{padding:7px 0; border-bottom:1px solid var(--line);}
+.ar-mini > div{display:flex; justify-content:space-between; gap:8px;}
+.ar-mini > div b:last-child{white-space:nowrap;}
+.ar-mini small{display:block; color:var(--text-2); font-size:11px; margin-top:2px; overflow-wrap:anywhere;}
+.ar-row{padding:11px 0; border-bottom:1px solid var(--line);}
+.ar-row:last-child{border-bottom:0;}
+.ar-top{display:flex; justify-content:space-between; gap:10px; font-size:13.5px;}
+.ar-top b:last-child{white-space:nowrap;}
+.ar-nama{font-size:12px; margin-top:2px;}
+.ar-ket{font-size:12px; color:var(--text-2); margin-top:2px; overflow-wrap:anywhere;}
+.ar-bawah{display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:4px; font-size:11.5px; color:var(--text-2);}
+html body .ar-bawah button{width:auto; margin:0; padding:4px 10px; font:inherit; font-size:11px; font-weight:700; border-radius:999px; border:1px solid var(--line); background:transparent; color:var(--danger); cursor:pointer;}
+html body:has(#keluar-asetbio-modal-overlay.show) nav, html body:has(#keluar-stok-modal-overlay.show) nav{display:none !important;}
+</style>
