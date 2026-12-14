@@ -3469,7 +3469,7 @@ html[data-layout="desktop"] #view-keluar #pg-split-rows .split-row > .split-sub-
     </div>
 
     <div class="card lp-chart-panel" data-lp-key="networth"><h3><span class="dot"></span>Kekayaan Bersih (Net Worth)<span class="chart-view-toggle" data-key="networth"><button type="button" class="cvt-btn active" data-mode="trend">Tren</button><button type="button" class="cvt-btn" data-mode="rincian">Aset vs Hutang</button></span></h3><div id="networth-summary"></div><div class="chart-wrap" id="chart-networth"></div><div class="nw-method-note" style="font-size:11px; color:var(--text-2); margin-top:8px; line-height:1.5;">Investasi dihitung sebesar modalnya (untung/rugi yang belum terealisasi belum masuk). Semua tagihan yang belum lunas dihitung sebagai hutang, sedangkan Skor Kesehatan hanya menghitung yang sudah lewat jatuh tempo.</div><div id="networth-breakdown"></div></div>
-    <div class="card lp-chart-panel" data-lp-key="saldo"><h3><span class="dot"></span>Saldo per Rekening<span class="chart-view-toggle" data-key="saldo"><button type="button" class="cvt-btn active" data-mode="trend">Tren</button><button type="button" class="cvt-btn" data-mode="mini">Mini</button><button type="button" class="cvt-btn" data-mode="pie">Pie</button></span></h3><div class="chart-wrap" id="chart-saldo"></div></div>
+    <div class="card lp-chart-panel" data-lp-key="saldo"><h3><span class="dot"></span>Saldo per Rekening<span class="chart-view-toggle" data-key="saldo"><button type="button" class="cvt-btn active" data-mode="trend">Tren</button><button type="button" class="cvt-btn" data-mode="pie">Pie</button></span></h3><div class="chart-wrap" id="chart-saldo"></div></div>
     <div class="card lp-chart-panel" data-lp-key="ph" style="display:none;"><h3><span class="dot"></span>Piutang & Hutang<span class="chart-view-toggle" data-key="ph"><button type="button" class="cvt-btn active" data-mode="trend">Tren</button><button type="button" class="cvt-btn" data-mode="pie">Pie</button></span></h3><div class="chart-wrap" id="chart-ph"></div></div>
     <div class="card lp-chart-panel" data-lp-key="titipan" style="display:none;"><h3><span class="dot"></span>Dana Titipan<span class="chart-view-toggle" data-key="titipan"><button type="button" class="cvt-btn active" data-mode="trend">Tren</button><button type="button" class="cvt-btn" data-mode="pie">Pie</button></span></h3><div class="chart-wrap" id="chart-titipan"></div></div>
     <div class="card lp-chart-panel" data-lp-key="pemasukan" style="display:none;"><h3><span class="dot"></span>Pemasukan per Kategori<span class="chart-view-toggle" data-key="pemasukan"><button type="button" class="cvt-btn active" data-mode="bar">Batang</button><button type="button" class="cvt-btn" data-mode="pie">Pie</button></span></h3><div class="chart-wrap" id="chart-pemasukan"></div></div>
@@ -4412,6 +4412,11 @@ html[data-layout="desktop"] #view-keluar #pg-split-rows .split-row > .split-sub-
       <div class="field"><label>Jenis Perawatan</label><select id="ar-jenis">
         <option>Pakan</option><option>Pupuk</option><option>Penyiraman</option><option>Obat / Vitamin / Vaksin</option><option>Pengendalian Hama</option><option>Pemangkasan</option><option>Pembersihan Kandang / Lahan</option><option>Lainnya</option>
       </select></div>
+      <div class="field" id="ar-merchant-wrap"><label>Merchant / Aplikasi (opsional)</label>
+        <div class="mp-scroll"><div class="merchant-picker" id="ar-merchant-picker" data-prefix="ar"></div></div>
+        <input type="hidden" id="ar-merchant" value="">
+        <div class="mp-hint">Tap untuk pilih, tap lagi untuk batal.</div>
+      </div>
       <div class="field"><label>Biaya (Rp) (opsional)</label><input type="text" class="money-input" id="ar-biaya" placeholder="0" inputmode="numeric"></div>
       <div class="field"><label>Bayar Pakai Rekening</label><select id="ar-rekening"></select><div class="hint" style="margin-top:4px;">Kalau biaya diisi dan rekening dipilih, saldo terpotong dan tercatat sebagai pengeluaran Maintenance.</div></div>
       <div class="field"><label>Keterangan (opsional)</label><input type="text" id="ar-ket" maxlength="100" placeholder="cth: pupuk kompos 2 kg"></div>
@@ -5732,6 +5737,7 @@ var MERCHANT_ALLOWED = {
   bl: ["Shopee","TikTok Shop","Tokopedia"],
   inv: ["Shopee","TikTok Shop","Tokopedia","Lazada","Blibli"],
   ab: ["Shopee","TikTok Shop","Tokopedia"],
+  ar: ["Shopee","TikTok Shop","Tokopedia"],
   goal: ["Shopee","TikTok Shop","Tokopedia","Lazada","Blibli"],
   ge: ["Shopee","TikTok Shop","Tokopedia","Lazada","Blibli"],
   tg: ["My XL","BIMA Tri","PLN","PDAM","Netflix"]
@@ -10125,7 +10131,7 @@ function initForms(){
 
   onSumberChange(); onJenisChange(); onItemChange(); onRecurringTipeChange();
   applyGotoIconColors();
-  ['pg','bl','inv','ab','tg','goal'].forEach(renderMerchantPicker);
+  ['pg','bl','inv','ab','ar','tg','goal'].forEach(renderMerchantPicker);
   attachMoneyFormatting();
 }
 function onSumberChange(){
@@ -10978,11 +10984,11 @@ function pgPerbRefresh(){
    (yang terakhir diambil langsung dari Pengeluaran, jadi edit/hapus otomatis ikut) */
 function bioRawatData(id){
   var out = (DATA.rawatAsetBio||[]).filter(function(r){ return !id || r.asetBioId===id; }).map(function(r){
-    return { id:r.id, asetBioId:r.asetBioId, tanggal:r.tanggal, kegiatan:r.kegiatan, biaya:r.biaya||0, rekening:r.rekening||'', ket:r.ket||'' };
+    return { id:r.id, asetBioId:r.asetBioId, tanggal:r.tanggal, kegiatan:r.kegiatan, biaya:r.biaya||0, rekening:r.rekening||'', ket:r.ket||'', merchant:r.merchant||'' };
   });
   (DATA.pengeluaran||[]).forEach(function(p){
     if(!p.asetBioId || p.linkKind==='asetbio-rawat' || (id && p.asetBioId!==id)) return;
-    out.push({ id:'', asetBioId:p.asetBioId, tanggal:p.tanggal, kegiatan:'Dari Catat Pengeluaran', biaya:p.jumlah||0, rekening:p.metode||'', ket:p.ket||'' });
+    out.push({ id:'', asetBioId:p.asetBioId, tanggal:p.tanggal, kegiatan:'Dari Catat Pengeluaran', biaya:p.jumlah||0, rekening:p.metode||'', ket:p.ket||'', merchant:p.merchant||'' });
   });
   return out.sort(function(a,b){ return String(b.tanggal).localeCompare(String(a.tanggal)) || String(b.id).localeCompare(String(a.id)); });
 }
@@ -10991,7 +10997,7 @@ function bioRawatHtml(id){
   if(!L2.length) return '';
   var total = L2.reduce(function(t,p){ return t+p.biaya; }, 0);
   return '<details style="margin-top:8px; font-size:12px;"><summary style="cursor:pointer; font-weight:700; color:var(--primary);">Riwayat Perawatan: '+L2.length+' kali • '+fmt(total)+'</summary>'+
-    L2.map(function(p){ return '<div class="ar-mini"><div><b>'+escapeHtml(p.kegiatan)+'</b><b class="mono">'+(p.biaya ? fmt(p.biaya) : 'Gratis')+'</b></div><small>'+escapeHtml(p.tanggal ? nwFmtTgl(p.tanggal) : '')+(p.ket ? ' • '+escapeHtml(p.ket) : '')+'</small></div>'; }).join('')+'</details>';
+    L2.map(function(p){ return '<div class="ar-mini"><div><b>'+escapeHtml(p.kegiatan)+'</b><b class="mono">'+(p.biaya ? fmt(p.biaya) : 'Gratis')+'</b></div><small>'+escapeHtml(p.tanggal ? nwFmtTgl(p.tanggal) : '')+(p.merchant ? ' • '+escapeHtml(merchantCanon(p.merchant)) : '')+(p.ket ? ' • '+escapeHtml(p.ket) : '')+'</small></div>'; }).join('')+'</details>';
 }
 function renderAsetBioRawatList(){
   var el = document.getElementById('ar-list'); if(!el) return;
@@ -11007,6 +11013,7 @@ function renderAsetBioRawatList(){
     return '<div class="ar-row">'+
       '<div class="ar-top"><b>'+escapeHtml(r.kegiatan)+'</b><b class="mono">'+(r.biaya ? fmt(r.biaya) : 'Gratis')+'</b></div>'+
       '<div class="ar-nama">'+escapeHtml(nama[r.asetBioId]||'(aset dihapus)')+'</div>'+
+      (r.merchant ? '<div class="ar-ket">Via '+escapeHtml(merchantCanon(r.merchant))+'</div>' : '')+
       (r.ket ? '<div class="ar-ket">'+escapeHtml(r.ket)+'</div>' : '')+
       '<div class="ar-bawah"><span>'+escapeHtml(r.tanggal ? nwFmtTgl(r.tanggal) : '')+(r.rekening ? ' • '+escapeHtml(r.rekening) : '')+'</span>'+
       (r.id ? '<button type="button" data-ar-hapus="'+escapeHtml(r.id)+'">Hapus</button>' : '')+'</div>'+
@@ -11024,15 +11031,17 @@ function submitAsetBioRawat(){
   var rekening = biaya>0 ? document.getElementById('ar-rekening').value : '';
   var ket = (document.getElementById('ar-ket').value||'').trim();
   if(rekening && !cekBatasMengendapKeluar(rekening, biaya, 0)) return;
+  var merchant = (document.getElementById('ar-merchant').value||'').trim();
   var id = genId('rw');
-  DATA.rawatAsetBio.push({ id:id, asetBioId:asetId, tanggal:tanggal, kegiatan:kegiatan, biaya:biaya, rekening:rekening, ket:ket });
+  DATA.rawatAsetBio.push({ id:id, asetBioId:asetId, tanggal:tanggal, kegiatan:kegiatan, biaya:biaya, rekening:rekening, ket:ket, merchant: merchant || undefined });
   if(rekening){
     DATA.pengeluaran.push({ tanggal:tanggal, metode:rekening, untuk:'Aset Biologis', jenis:'Maintenance', jumlah:biaya,
-      ket:kegiatan+' "'+item.nama+'"'+(ket ? ' • '+ket : ''), linkId:id, linkKind:'asetbio-rawat', asetBioId:asetId });
+      ket:kegiatan+' "'+item.nama+'"'+(ket ? ' • '+ket : ''), linkId:id, linkKind:'asetbio-rawat', asetBioId:asetId, merchant: merchant || undefined });
   }
   saveData();
   document.getElementById('ar-biaya').value = '';
   document.getElementById('ar-ket').value = '';
+  setMerchant('ar','');
   toast(rekening ? 'Perawatan dicatat, saldo '+rekening+' terpotong '+fmt(biaya) : 'Perawatan dicatat, saldo tidak berubah');
   renderAsetBioRawatList(); renderAsetBioList(); renderPengeluaranList();
 }
@@ -21049,6 +21058,7 @@ function updateArAsetOptions(){
   var rek = document.getElementById('ar-rekening'), curR = rek.value;
   fillSelectAccountsWithBlank('ar-rekening', ACCOUNTS, 'Tidak potong saldo'); rek.value = curR; if(rek.selectedIndex<0) rek.value = '';
   var tgl = document.getElementById('ar-tanggal'); if(!tgl.value) tgl.value = todayISO();
+  renderMerchantPicker('ar');
 }
 function updateApAsetOptions(){
   updateArAsetOptions();
@@ -21729,7 +21739,7 @@ function handleImportAsetBioCSV(file){
           var o = csvRowToObj(rawatSection.header, row), asetId = namaToId[(o['Nama Aset']||'').trim()];
           if(!asetId) return;
           DATA.rawatAsetBio.push({ id:genId('rw'), asetBioId:asetId, tanggal:(o['Tanggal']||'').trim() || todayISO(), kegiatan:(o['Jenis Perawatan']||'').trim() || 'Lainnya',
-            biaya:parseFloat(o['Biaya (Rp)']) || 0, rekening:(o['Rekening']||'').trim(), ket:(o['Keterangan']||'').trim() });
+            biaya:parseFloat(o['Biaya (Rp)']) || 0, rekening:(o['Rekening']||'').trim(), ket:(o['Keterangan']||'').trim(), merchant:(o['Merchant']||'').trim() || undefined });
         });
       }
       if(countAset===0 && countPanen===0){ toast('Nggak ada baris valid yang bisa diimpor'); return; }
@@ -21812,8 +21822,8 @@ function exportAsetBioCSV(){
 
   rows.push([]);
   rows.push(['=== RIWAYAT PERAWATAN ===']);
-  rows.push(['Tanggal','Nama Aset','Jenis Perawatan','Biaya (Rp)','Rekening','Keterangan']);
-  bioRawatData('').forEach(function(x){ rows.push([x.tanggal||'', namaAsetById[x.asetBioId]||'(aset dihapus)', x.kegiatan, x.biaya?Math.round(x.biaya):'', x.rekening, x.ket]); });
+  rows.push(['Tanggal','Nama Aset','Jenis Perawatan','Biaya (Rp)','Rekening','Keterangan','Merchant']);
+  bioRawatData('').forEach(function(x){ rows.push([x.tanggal||'', namaAsetById[x.asetBioId]||'(aset dihapus)', x.kegiatan, x.biaya?Math.round(x.biaya):'', x.rekening, x.ket, x.merchant]); });
 
   downloadCSV('tumbuh-kaya-asetbiologis-'+todayISO()+'.csv', rows);
 }
@@ -26015,17 +26025,23 @@ function grZoom(aksi, from, to, onChange){
   }
   R.preset = 'custom'; R.from = nwIso(a); R.to = nwIso(b); onChange();
 }
-/* cubit dua jari di area grafik */
+/* dua jari di area grafik: cubit = zoom, geser ke samping = pindah tanggal (satu jari tetap untuk scroll & baca nilai) */
 (function(){
-  var awal = 0;
+  var awal = 0, tengah = 0;
   function jarak(e){ var a=e.touches[0], b=e.touches[1]; return Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY); }
+  function pusat(e){ return (e.touches[0].clientX+e.touches[1].clientX)/2; }
   function diGrafik(e){ return e.target && e.target.closest && e.target.closest('.lp-chart-panel'); }
-  document.addEventListener('touchstart', function(e){ awal = (e.touches.length===2 && diGrafik(e)) ? jarak(e) : 0; }, {passive:true});
+  document.addEventListener('touchstart', function(e){
+    awal = (e.touches.length===2 && diGrafik(e)) ? jarak(e) : 0;
+    if(awal) tengah = pusat(e);
+  }, {passive:true});
   document.addEventListener('touchmove', function(e){
     if(!awal || e.touches.length!==2) return;
     e.preventDefault();
-    var r = jarak(e)/awal;
-    if((r>1.3 || r<0.75) && _grZoomAktif){ awal = 0; _grZoomAktif(r>1 ? 'in' : 'out'); }
+    var r = jarak(e)/awal, dx = pusat(e)-tengah, aksi = '';
+    if(r>1.3 || r<0.75) aksi = r>1 ? 'in' : 'out';
+    else if(Math.abs(dx)>60 && r>0.85 && r<1.15) aksi = dx>0 ? 'kiri' : 'kanan';
+    if(aksi && _grZoomAktif){ awal = 0; _grZoomAktif(aksi); }
   }, {passive:false});
   document.addEventListener('touchend', function(){ awal = 0; }, {passive:true});
 })();
@@ -26068,12 +26084,10 @@ function grPasangZoom(key){
   var harian = key==='networth' ? 45 : 31;
   var satuan = (key==='networth' && GR_CTX.tahun) ? 'per bulan' : (GR_CTX.tahun ? 'per bulan' : (days<=harian ? 'per tanggal' : (days<=200 ? 'per minggu' : 'per bulan')));
   var box = document.createElement('div'); box.className = 'gr-zoombox';
-  box.innerHTML = '<div class="gr-zoom-ket">'+nwFmtTgl(from)+' \u2013 '+nwFmtTgl(to>today && from<=today ? today : to)+' \u2022 <b>'+satuan+'</b></div><div class="nw-zoom">'+
-    [['kiri','\u2039','Geser mundur'],['out','\u2212','Zoom out'],['in','+','Zoom in'],['kanan','\u203a','Geser maju']].map(function(z){ return '<button type="button" data-z="'+z[0]+'" aria-label="'+z[2]+'" title="'+z[2]+'">'+z[1]+'</button>'; }).join('')+'</div>';
+  box.innerHTML = '<div class="gr-zoom-ket">'+nwFmtTgl(from)+' \u2013 '+nwFmtTgl(to>today && from<=today ? today : to)+' \u2022 <b>'+satuan+'</b><br>Cubit dua jari untuk zoom, geser dua jari untuk pindah tanggal</div>';
   var grafik = document.getElementById('chart-'+key);
   if(grafik) grafik.parentNode.insertBefore(box, grafik); else panel.appendChild(box);
   _grZoomAktif = function(aksi){ grZoom(aksi, from, to, renderGrafik); };
-  box.querySelectorAll('[data-z]').forEach(function(b){ b.addEventListener('click', function(){ _grZoomAktif(b.getAttribute('data-z')); }); });
 }
 function renderNetWorth(year){
   var el = document.getElementById('chart-networth');
@@ -26268,6 +26282,8 @@ function renderChartPanel(key, elId, labels, datasets, kind){
     if(!tEl){ tEl = document.createElement('div'); tEl.id = elId+'-total'; tEl.className = 'gr-total'; el.parentNode.insertBefore(tEl, el); }
     tEl.innerHTML = '<span>Total '+escapeHtml(grRangeText())+'</span><b>'+maskOrFmt(tot)+'</b>';
   })();
+  /* Saldo per Rekening: rekening yang 0 sepanjang rentang tidak perlu memenuhi keterangan */
+  if(key==='saldo') datasets = datasets.filter(function(ds){ return ds.data.some(function(v){ return v; }); });
   var chartW = Math.round((el.clientWidth || el.parentNode.clientWidth || (window.innerWidth-72)) || 320);
   if(mode==='pie'){
     var items = datasets.map(function(ds){
@@ -26276,8 +26292,6 @@ function renderChartPanel(key, elId, labels, datasets, kind){
     });
     el.innerHTML = svgPieChart(items);
     renderPieLegend(el, items);
-  } else if(key==='saldo' && kind==='line'){
-    if(mode==='mini') renderSaldoMulti(el, labels, datasets); else renderSaldoGarisBersih(el, labels, datasets);
   } else if(kind==='line' || mode==='line'){
     el.innerHTML = svgLineChart(labels, datasets, false, chartW);
     renderLegend(el, datasets);
@@ -40706,12 +40720,11 @@ html body #print-area .pr-mc img{width:100%; height:100%; object-fit:contain;}
 <style id="gr-zoom-css">
 .nw-zoom{display:flex; gap:8px; margin-top:8px;}
 .nw-zoom button{flex:1; font:inherit; font-size:18px; font-weight:800; line-height:1; padding:9px 0; border-radius:12px; border:1px solid var(--line); background:transparent; color:inherit; cursor:pointer;}
-.lp-chart-panel svg{touch-action:pan-y;}
+.lp-chart-panel, .lp-chart-panel svg{touch-action:pan-y;}
 .gr-zoombox{margin:0 0 12px;}
 .gr-zoom-ket{font-size:11.5px; color:var(--text-2); text-align:center;}
-html body .gr-zoombox .nw-zoom button, html body #keluar-asetbio-semua{height:40px; border-radius:12px; border:1px solid rgba(45,212,191,.40) !important; background:rgba(45,212,191,.10) !important; color:var(--text) !important; font-family:inherit; font-weight:800; cursor:pointer;}
+html body #keluar-asetbio-semua{height:40px; border-radius:12px; border:1px solid rgba(45,212,191,.40) !important; background:rgba(45,212,191,.10) !important; color:var(--text) !important; font-family:inherit; font-weight:800; cursor:pointer;}
 html body #keluar-asetbio-semua{height:auto; font-size:13px;}
-html body .gr-zoombox .nw-zoom button:active{background:rgba(45,212,191,.28) !important;}
 .lp-chart-panel > h3{flex-wrap:wrap; row-gap:8px;}
 .ab-actions{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;}
 .ab-actions.satu{grid-template-columns:1fr;}
