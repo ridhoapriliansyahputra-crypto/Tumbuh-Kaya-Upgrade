@@ -12530,6 +12530,11 @@ function submitInvBeli(){
       mo.push({nama:nm, bag:rp}); tot += rp;
     }
     if(tot>jumlah+0.5){ toast('Modal orang lain melebihi total pembelian'); return; }
+    for(var c=0;c<mo.length;c++){
+      var sama = (DATA.titipan||[]).filter(function(x){ return x.status==='Aktif' && String(x.nama||'').toLowerCase()===mo[c].nama.toLowerCase() && ttCashPiece(x)>0.5; });
+      if(sama.some(function(x){ return x.metode===record.metode && ttCashPiece(x)>=mo[c].bag-0.5; })) continue;
+      if(sama.length && !confirm(mo[c].nama+' sudah punya titipan di '+sama.map(function(x){ return accountOptionLabel(x.metode)+' '+fmt(ttCashPiece(x)); }).join(', ')+'.\n\nKalau ini uang yang SAMA, tekan Batal lalu pilih rekening itu sebagai Metode Pembayaran.\nKalau ini uang BARU tambahan, tekan OK.')) return;
+    }
     if(mo.length){
       var daftarM = mo.slice(); if(jumlah-tot>0.5) daftarM.push({nama:'', bag:jumlah-tot});
       var sisaU = record.unit||0;
@@ -22838,17 +22843,13 @@ function ipoLinkRefresh(){
   var n = (DATA.ipo||[]).filter(function(o){ return o && o.status==='menunggu'; }).length;
   b.style.display = n ? '' : 'none'; b.textContent = n ? String(n) : '';
 }
-function ibAvSaya(){
-  var u = currentUserRecord();
-  return u && u.foto ? '<img src="'+u.foto+'" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover;">' : '<span style="width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--primary);color:#fff;font-weight:700;">S</span>';
-}
 function ibPorsiHtml(s){
   var g = s.gabung ? DATA.invbeli.filter(function(x){ return x.gabung===s.gabung; }) : [s];
   var total = g.reduce(function(a,x){ return a+(x.jumlah||0); },0), orang = [], saya = 0;
   g.forEach(function(x){ var t = x.titipanId && ttById(x.titipanId), b = t ? (x.titipanBagian||0) : 0; if(b>0) orang.push({n:t.nama||'Titipan', v:b}); saya += (x.jumlah||0)-b; });
   if(!orang.length || total<=0) return '';
   if(saya>0.5) orang.push({n:'Saya', v:saya});
-  return '<div style="margin:6px 0;"><div class="txn-sub">Total modal '+maskOrFmt(total)+'</div>'+orang.map(function(o){ return '<div style="display:flex; align-items:center; gap:8px; margin-top:6px;">'+(o.n==='Saya' ? ibAvSaya() : tkAvBtn(o.n,32,'inv'))+'<span style="flex:1; min-width:0; font-weight:600;">'+escapeHtml(o.n)+'</span><span class="mono">'+maskOrFmt(o.v)+' • '+(Math.round(o.v/total*1000)/10).toString().replace('.',',')+'%</span></div>'; }).join('')+'</div>';
+  return '<div style="margin:6px 0;"><div class="txn-sub">Total modal '+maskOrFmt(total)+'</div>'+orang.map(function(o){ return '<div style="display:flex; align-items:center; gap:8px; margin-top:6px;">'+tkAvBtn(o.n,32,'inv')+'<span style="flex:1; min-width:0;"><span style="display:block; font-weight:600;">'+escapeHtml(o.n)+'</span><span class="mono" style="display:block;">'+maskOrFmt(o.v)+' • '+(Math.round(o.v/total*1000)/10).toString().replace('.',',')+'%</span></span></div>'; }).join('')+'</div>';
 }
 function renderInvBeliList(){
   try{ renderIpoCard(); }catch(e){ console.error(e); }
@@ -22856,9 +22857,16 @@ function renderInvBeliList(){
   var el = document.getElementById('ib-list');
   var f = lfSetup('ib', el, { ph:'cari produk, kode, platform, atau keterangan...', aLabel:'Instrumen', aOpts: lfUnique(DATA.invbeli.map(function(x){ return x.instrumen; })), bLabel:'Bulan', bOpts: lfMonthOpts(DATA.invbeli.map(function(x){ return x.tanggal; })), hasData: DATA.invbeli.length>0 }, renderInvBeliList);
   if(DATA.invbeli.length===0){ el.innerHTML = '<div class="empty">Belum ada pembelian produk investasi dicatat.</div>'; return; }
+  var fo = document.getElementById('ib-f-orang');
+  if(!fo){ fo = document.createElement('select'); fo.id = 'ib-f-orang'; fo.setAttribute('aria-label','Orang'); fo.style.marginBottom = '12px'; el.parentNode.insertBefore(fo, el); fo.addEventListener('change', renderInvBeliList); }
+  var siapa = function(x){ var t = x.titipanId && ttById(x.titipanId); return t ? (t.nama||'Titipan') : 'Saya'; };
+  var pilih = fo.value, orang = DATA.invbeli.map(siapa).filter(function(n,i,a){ return a.indexOf(n)===i; }).sort();
+  fo.innerHTML = '<option value="">Semua orang</option>'+orang.map(function(n){ return '<option value="'+escapeHtml(n)+'">'+escapeHtml(n)+'</option>'; }).join('');
+  fo.value = orang.indexOf(pilih)>-1 ? pilih : '';
   var html = '', shown = 0, sum = 0;
   for(var i=DATA.invbeli.length-1; i>=0; i--){
     var s = DATA.invbeli[i];
+    if(fo.value && siapa(s)!==fo.value) continue;
     if(f.a!=='all' && s.instrumen!==f.a) continue;
     if(f.b!=='all' && String(s.tanggal||'').slice(0,7)!==f.b) continue;
     if(f.q && [s.instrumen, s.kode, s.platform, s.ket, accountOptionLabel(s.metode), s.tanggal].join(' ').toLowerCase().indexOf(f.q)===-1) continue;
