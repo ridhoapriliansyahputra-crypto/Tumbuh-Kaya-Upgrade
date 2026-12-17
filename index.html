@@ -2547,7 +2547,7 @@ html[data-layout="desktop"] #view-keluar #pg-split-rows .split-row > .split-sub-
           <div class="toggle" id="tf-mode-pulsa">Jual Pulsa</div>
         </div>
       </div>
-      <div class="field"><label id="tf-dari-label">Dari</label><select id="tf-dari"></select></div>
+      <div class="field"><label id="tf-dari-label">Dari</label><select id="tf-dari"></select><div class="meta" id="tf-dari-saldo" aria-live="polite" style="margin-top:6px; font-weight:700;"></div></div>
       <div class="field"><label id="tf-ke-label">Ke</label><select id="tf-ke"></select></div>
       <div id="tf-pulsa-wrap" style="display:none;">
         <div class="field"><label>Pulsa yang Dijual (Rp)</label><input type="text" class="money-input" id="tf-pulsa-jml" placeholder="0" inputmode="numeric">
@@ -3041,9 +3041,12 @@ html[data-layout="desktop"] #view-keluar #pg-split-rows .split-row > .split-sub-
       <div class="field"><label>Instrumen Investasi</label><select id="ib-instrumen"></select></div>
       <div class="field"><label>Platform/Sekuritas</label><select id="ib-platform"></select></div>
       <div class="field"><label>Kode/Nama Produk</label><div id="ib-stk-wrap" style="display:none;"><button type="button" id="ib-stk-btn" class="stk-pick-btn"></button></div><input type="text" id="ib-kode" placeholder="cth: BBCA, Emas Antam, Simpanan Wajib"><select id="ib-kode-pick" style="margin-top:8px;"><option value="">Pilih dari yang sudah ada…</option></select></div>
-      <div class="field"><label>Metode Pembayaran</label><select id="ib-metode"></select>
+      <div class="field" id="ib-sumber-wrap"><label>Sumber Uang</label><div id="ib-sumber" style="display:flex; gap:8px;"><button type="button" data-sumber="rek" style="flex:1; min-height:48px; border-radius:12px; font:inherit; font-weight:700; cursor:pointer;">Rekening saya</button><button type="button" data-sumber="ptg" style="flex:1; min-height:48px; border-radius:12px; font:inherit; font-weight:700; cursor:pointer;">Dana patungan</button></div></div>
+      <div class="field" id="ib-ttsrc-wrap" style="display:none;"><label>Titipan dari siapa</label><select id="ib-ttsrc"></select><div class="meta" id="ib-ttsrc-info" style="margin-top:6px;"></div></div>
+      <div class="field"><label id="ib-metode-label">Metode Pembayaran</label><select id="ib-metode"></select>
         <div class="meta" id="ib-uang-hint" style="margin-top:4px; display:none;"></div>
         <div class="meta" id="ib-ptg-hint" style="margin-top:4px; display:none;"></div></div>
+      <div class="field" id="ib-mo"><label>Modal orang lain yang ikut (opsional)</label><div id="ib-mo-rows"></div><button type="button" id="ib-mo-add" style="min-height:44px; width:100%; border:1px dashed var(--primary); border-radius:12px; background:transparent; color:var(--primary); font:inherit; font-weight:700;">+ Tambah orang</button><div data-goto="kelola-kategori" data-kk="untukSiapa" style="min-height:44px; display:flex; align-items:center; font-weight:700; color:var(--primary); cursor:pointer;">Kelola daftar orang ›</div><div class="meta" style="margin-top:6px;">Jumlah di atas adalah total modal (milikmu + mereka). Uang mereka dianggap ada di rekening pembayaran.</div></div>
       <div class="field" id="ib-tt-wrap" style="display:none;"><label>Pakai dana titipan (opsional)</label><select id="ib-titipan"></select>
         <div id="ib-tt-bagian-wrap" style="display:none; margin-top:8px;"><label style="font-size:12px;">Bagian dari pembelian ini yang uang titipan (Rp)</label><input type="text" class="money-input" id="ib-tt-bagian" placeholder="kosong = seluruh pembelian" inputmode="numeric"></div>
         <div class="meta" id="ib-tt-hint" style="margin-top:4px;"></div>
@@ -5480,7 +5483,7 @@ function fillSelectAccounts(id, arr){
     if(rekHidden(arr[i])){ if(rekDitutup(arr[i])) tutup += '<option value="'+escapeHtml(arr[i])+'" disabled>'+escapeHtml(accountOptionLabel(arr[i]))+' ('+L('ditutup','closed')+')</option>'; continue; }
     html += '<option value="'+escapeHtml(arr[i])+'">'+escapeHtml(accountOptionLabel(arr[i]))+'</option>';
   }
-  if(id==='ib-metode' && window.PTG && PTG.conn()) html += '<option value="__ptg__">\uD83E\uDD1D Dana Patungan \u00B7 '+escapeHtml(PTG.nama())+'</option>';
+  if(id==='ib-metode' && window.IB_SUMBER==='ptg' && window.PTG && PTG.conn()){ el.innerHTML = '<option value="__ptg__">'+escapeHtml(PTG.nama())+'</option>'; return; }
   el.innerHTML = html + tutup;
 }
 function fillSelectAccountsWithBlank(id, arr, blankLabel){
@@ -8878,7 +8881,7 @@ function go(tab){
   if(tab==='riwayat') renderRiwayat();
   if(tab==='mutasi-rekening') renderMutasiRekening();
   if(tab==='transfer'){ renderTransferList(); refreshTtUi(); if(ttMode.tf==='pindah') refreshTfTitipanPilihan(); }
-  if(tab==='invbeli'){ try{ ibTtRefresh(); }catch(e){ console.error(e); } }
+  if(tab==='invbeli'){ try{ if(window.PTG) PTG.ibOpsi(); ibTtRefresh(); }catch(e){ console.error(e); } }
   if(tab==='masuk'){ renderPemasukanList(); refreshTtUi(); }
   if(tab==='keluar'){ renderPengeluaranList(); try{ pgPerbRefresh(); }catch(e){} }
   if(tab==='piutang') renderPiutangList();
@@ -12405,6 +12408,8 @@ function ibTtKandidat(editBagian){
   return (DATA.titipan||[]).filter(function(t){ return t.status==='Aktif' && ttIsInv(t) && t.metode===m && (ttCashPiece(t) + (ex[t.id]||0))>0.5; });
 }
 function ibTtRefresh(sel){
+  var mo = document.getElementById('ib-mo'); if(mo) mo.style.display = editState.type==='invbeli' ? 'none' : '';
+  var tw = document.getElementById('ib-tt-wrap'); if(tw && editState.type!=='invbeli'){ document.getElementById('ib-titipan').innerHTML = '<option value=""></option>'; tw.style.display = 'none'; return; }
   var wrap = document.getElementById('ib-tt-wrap'); if(!wrap) return;
   var ex = {}; if(editState.type==='invbeli' && DATA.invbeli[editState.index] && DATA.invbeli[editState.index].titipanId){ var o = DATA.invbeli[editState.index]; ex[o.titipanId] = o.titipanBagian||0; }
   var cur = sel!==undefined ? sel : document.getElementById('ib-titipan').value;
@@ -12514,6 +12519,37 @@ function submitInvBeli(){
     if(record.unit && cU.dec===0 && parts.some(function(p){ return Math.abs(p.unit - record.unit*p.jumlah/jumlah)>1e-9; })){ toast('Jumlah '+cU.u+' tidak bisa dibagi bulat sesuai bagian tiap pemilik'); return; }
     record = parts[0]; lain = parts.slice(1);
   }
+  var mo = [];
+  if(!existingId){
+    var mr = document.querySelectorAll('#ib-mo-rows .ib-mo-row'), tot = 0;
+    for(var m=0;m<mr.length;m++){
+      var nm = mr[m].querySelector('.mo-nama').value.trim(), rp = Math.round(parseMoneyValue(mr[m].querySelector('.mo-rp').value)||0);
+      if(!nm && !rp) continue;
+      if(!nm || rp<=0){ toast('Lengkapi nama dan nominal modal orang lain'); return; }
+      if(mo.some(function(x){ return x.nama.toLowerCase()===nm.toLowerCase(); })){ toast('Nama yang sama diisi dua kali'); return; }
+      mo.push({nama:nm, bag:rp}); tot += rp;
+    }
+    if(tot>jumlah+0.5){ toast('Modal orang lain melebihi total pembelian'); return; }
+    if(mo.length){
+      var daftarM = mo.slice(); if(jumlah-tot>0.5) daftarM.push({nama:'', bag:jumlah-tot});
+      var sisaU = record.unit||0;
+      var bagian = daftarM.map(function(d,n){
+        var q = Object.assign({}, record, {id: n ? genId('ib') : record.id, jumlah:d.bag, fee: n ? 0 : fee, gabung:record.id});
+        delete q.titipanId; delete q.titipanBagian;
+        if(record.unit){ q.unit = n===daftarM.length-1 ? unitRound(sisaU, cU) : unitRound(record.unit*d.bag/jumlah, cU); sisaU -= q.unit; }
+        return q;
+      });
+      if(record.unit && cU.dec===0 && bagian.some(function(q){ return Math.abs(q.unit - record.unit*q.jumlah/jumlah)>1e-9; })){ toast('Jumlah '+cU.u+' tidak bisa dibagi bulat sesuai porsi modal'); return; }
+      daftarM.forEach(function(d,n){
+        if(!d.nama) return;
+        var t = (DATA.titipan||[]).filter(function(x){ return x.status==='Aktif' && x.metode===record.metode && String(x.nama||'').toLowerCase()===d.nama.toLowerCase() && ttCashPiece(x)>=d.bag-0.5; })[0];
+        if(!t){ t = {id:genId('tt'), tanggal:record.tanggal, nama:d.nama, jumlah:d.bag, metode:record.metode, untuk:'Modal investasi', ket:'', status:'Aktif', bagiPemilik:100}; DATA.titipan.push(t); }
+        else if(!ttIsInv(t)) t.bagiPemilik = 100;
+        bagian[n].titipanId = t.id; bagian[n].titipanBagian = d.bag;
+      });
+      record = bagian[0]; lain = bagian.slice(1);
+    }
+  }
   removeDerivedFor(record.id);
   if(fee>0){
     var labelBeli = record.instrumen+(record.kode?' '+record.kode:'');
@@ -12524,7 +12560,7 @@ function submitInvBeli(){
   else { DATA.invbeli.push(record); Array.prototype.push.apply(DATA.invbeli, lain); toast('Pembelian '+record.instrumen+' '+fmt(jumlah)+' tersimpan'); }
   saveData();
   document.getElementById('ib-jumlah').value=''; document.getElementById('ib-kode').value=''; document.getElementById('ib-fee').value=''; document.getElementById('ib-ket').value=''; ibStkManual=false; try{ ibStkUi(); }catch(e){}
-  document.getElementById('ib-unit').value=''; document.getElementById('ib-harga').value=''; document.getElementById('ib-tt-bagian').value=''; document.getElementById('ib-titipan').value=''; ibTtChange(); ibKodeRefresh();
+  document.getElementById('ib-mo-rows').innerHTML=''; document.getElementById('ib-unit').value=''; document.getElementById('ib-harga').value=''; document.getElementById('ib-tt-bagian').value=''; document.getElementById('ib-titipan').value=''; ibTtChange(); ibKodeRefresh();
   renderInvBeliList(); renderPengeluaranList(); go('dashboard');
 }
 function submitInvJual(){
@@ -17469,7 +17505,7 @@ function renderTitipanList(){
     var bayarAccTt = t.metodeBayar || t.metode;
     var lineRek = (t.tanpaSaldo ? 'Disimpan di ' : 'Masuk ke ')+accountOptionLabel(t.metode);
     var hT = (ttIsInv(t) && ttAdaInv()) ? ttInvHitung()[t.id] : null, infoInv = '';
-    if(ttIsInv(t)){
+    if(false){
       infoInv = 'Investasi, hasil untuk pemilik '+t.bagiPemilik+'%';
       if(hT) infoInv += ' • modal masih di investasi '+fmt(hT.modalTersisa)+' • hasil terealisasi '+fmt(Math.round(hT.hasil))+', bagian pemilik '+fmt(hT.bagianPemilik)+(hT.bagianPemilik? ' (kewajiban, ikut dikembalikan)':'');
       if(t.status==='Dikembalikan' && t.hasilDibayar) infoInv += ' • bagi hasil dibayar '+fmt(t.hasilDibayar);
@@ -22802,6 +22838,18 @@ function ipoLinkRefresh(){
   var n = (DATA.ipo||[]).filter(function(o){ return o && o.status==='menunggu'; }).length;
   b.style.display = n ? '' : 'none'; b.textContent = n ? String(n) : '';
 }
+function ibAvSaya(){
+  var u = currentUserRecord();
+  return u && u.foto ? '<img src="'+u.foto+'" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover;">' : '<span style="width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--primary);color:#fff;font-weight:700;">S</span>';
+}
+function ibPorsiHtml(s){
+  var g = s.gabung ? DATA.invbeli.filter(function(x){ return x.gabung===s.gabung; }) : [s];
+  var total = g.reduce(function(a,x){ return a+(x.jumlah||0); },0), orang = [], saya = 0;
+  g.forEach(function(x){ var t = x.titipanId && ttById(x.titipanId), b = t ? (x.titipanBagian||0) : 0; if(b>0) orang.push({n:t.nama||'Titipan', v:b}); saya += (x.jumlah||0)-b; });
+  if(!orang.length || total<=0) return '';
+  if(saya>0.5) orang.push({n:'Saya', v:saya});
+  return '<div style="margin:6px 0;"><div class="txn-sub">Total modal '+maskOrFmt(total)+'</div>'+orang.map(function(o){ return '<div style="display:flex; align-items:center; gap:8px; margin-top:6px;">'+(o.n==='Saya' ? ibAvSaya() : tkAvBtn(o.n,32,'inv'))+'<span style="flex:1; min-width:0; font-weight:600;">'+escapeHtml(o.n)+'</span><span class="mono">'+maskOrFmt(o.v)+' • '+(Math.round(o.v/total*1000)/10).toString().replace('.',',')+'%</span></div>'; }).join('')+'</div>';
+}
 function renderInvBeliList(){
   try{ renderIpoCard(); }catch(e){ console.error(e); }
   try{ ipoLinkRefresh(); }catch(e){}
@@ -22818,7 +22866,7 @@ function renderInvBeliList(){
     html += '<div class="txn-row v2">'+txnLeadBadge('invbeli', null, null, s.instrumen, s.kode)+
       '<div class="txn-body"><div class="txn-top"><span class="txn-title">'+escapeHtml(s.kode||s.instrumen||'-')+'</span><span class="badge">'+escapeHtml(s.instrumen||'-')+'</span><span class="amt mono neg">-'+fmt(s.jumlah)+'</span></div>'+
       '<div class="txn-sub">'+escapeHtml(fmtTglIndo(s.tanggal)+' • '+(s.ptgId ? 'Dana Patungan' : accountOptionLabel(s.metode))+unitSub(s)+(s.titipanId && ttById(s.titipanId) ? ' • titipan '+(ttById(s.titipanId).nama||'')+' '+fmt(s.titipanBagian||0) : ''))+'</div>'+
-      (s.ket ? '<div class="txn-note">'+escapeHtml(s.ket)+'</div>' : '')+
+      ibPorsiHtml(s)+(s.ket ? '<div class="txn-note">'+escapeHtml(s.ket)+'</div>' : '')+
       '<div class="txn-bottom"><span class="txn-sub" style="color:var(--primary); font-weight:600;">Pembelian Investasi</span>'+txnActions('invbeli',i)+'</div></div></div>';
   }
   lfCount('ib', shown, DATA.invbeli.length, 'pembelian', sum);
@@ -23050,6 +23098,7 @@ function startEdit(type, index){
     document.getElementById('ib-platform').value = item.platform||'';
     document.getElementById('ib-kode').value = item.kode||'';
     ibStkManual=false; try{ ibStkUi(); }catch(e){}
+    if(window.IB_SUMBER && window.IB_SUMBER!=='rek') window.ibSetSumber('rek');
     document.getElementById('ib-metode').value = item.metode;
     document.getElementById('ib-jumlah').value = formatMoneyValue(item.jumlah);
     document.getElementById('ib-fee').value = item.fee ? formatMoneyValue(item.fee) : '';
@@ -32451,10 +32500,47 @@ html[data-layout="desktop"] .pf-done[open] > :not(summary){max-width:640px;}
   /* opsi "Dana Patungan" di form Beli Investasi + petunjuk porsi */
   function ibOpsi(){
     var el = $('ib-metode'); if(!el) return;
-    var ada = !!el.querySelector('option[value="__ptg__"]'), mau = !!conn();
-    if(ada!==mau){ var cur = el.value; fillSelectAccounts('ib-metode', ACCOUNTS); if(cur && el.querySelector('option[value="'+String(cur).replace(/"/g,'\\"')+'"]')) el.value = cur; }
+    if(!conn() && window.IB_SUMBER==='ptg') window.IB_SUMBER = 'rek';
+    var tt = window.IB_SUMBER==='tt';
+    var ptg = window.IB_SUMBER==='ptg', ada = !!el.querySelector('option[value="__ptg__"]');
+    if(ada!==ptg){ var cur = el.value; fillSelectAccounts('ib-metode', ACCOUNTS); if(!ptg && window.IB_REK) el.value = window.IB_REK; else if(!ptg && cur && cur!=='__ptg__') el.value = cur; }
+    var bp = document.querySelector('#ib-sumber [data-sumber="ptg"]'); if(bp) bp.style.display = conn() ? '' : 'none';
+    var tw = $('ib-ttsrc-wrap'); if(tw) tw.style.display = tt ? '' : 'none';
+    if(tt) ibTtSumber();
+    [].forEach.call(document.querySelectorAll('#ib-sumber button'), function(b){
+      var on = b.getAttribute('data-sumber')===(window.IB_SUMBER||'rek');
+      b.setAttribute('aria-pressed', on);
+      b.style.border = on ? '2px solid var(--primary)' : '2px solid var(--text-2)';
+      b.style.background = on ? 'var(--primary)' : 'transparent';
+      b.style.color = on ? '#fff' : 'var(--text-2)';
+    });
+    el.style.display = (ptg||tt) ? 'none' : '';
+    var lb = $('ib-metode-label'); if(lb){ lb.style.display = tt ? 'none' : ''; } if(lb) lb.textContent = ptg ? T('Dipakai dari: ','Paid from: ')+PTG.nama() : T('Metode Pembayaran','Payment Method');
     ibUi();
   }
+  function ibTtSumber(){
+    var s = $('ib-ttsrc'), info = $('ib-ttsrc-info'); if(!s) return;
+    var aktif = (DATA.titipan||[]).filter(function(t){ return t.status==='Aktif'; });
+    var list = aktif.filter(function(t){ return ttIsInv(t) && ttCashPiece(t)>0.5; });
+    var cur = s.value || ($('ib-titipan')||{}).value;
+    s.innerHTML = '<option value="">Pilih pemilik titipan</option>' + list.map(function(t){ return '<option value="'+escapeHtml(t.id)+'">'+escapeHtml((t.nama||'Titipan')+' • sisa '+maskOrFmt(ttCashPiece(t))+' • di '+(t.metode||'-'))+'</option>'; }).join('');
+    s.value = list.some(function(t){ return t.id===cur; }) ? cur : '';
+    s.style.display = list.length ? '' : 'none';
+    info.textContent = list.length ? '' : (aktif.length ? 'Titipan aktifmu ('+aktif.map(function(t){ return t.nama||'Titipan'; }).join(', ')+') belum bisa dipakai investasi. Edit di menu Dana Titipan, isi "Bagian hasil investasi untuk pemilik titipan (%)" (boleh 0), dan pastikan sisa tunainya masih ada.' : 'Belum ada dana titipan aktif yang tercatat. Catat dulu di menu Dana Titipan.');
+    ibTtPakai();
+  }
+  function ibTtPakai(){
+    var id = $('ib-ttsrc').value, t = (DATA.titipan||[]).filter(function(x){ return x.id===id; })[0];
+    var el = $('ib-metode'); el.value = t ? t.metode : ''; ibTtRefresh(t ? t.id : '');
+  }
+  document.addEventListener('change', function(e){ if(e.target && e.target.id==='ib-ttsrc') ibTtPakai(); });
+  window.ibSetSumber = function(v){
+    var el = $('ib-metode'); if(!el) return;
+    if(v==='ptg' && window.IB_SUMBER!=='ptg') window.IB_REK = el.value;
+    window.IB_SUMBER = v; ibOpsi();
+    el.dispatchEvent(new Event('change', {bubbles:true}));
+  };
+  document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('#ib-sumber button'); if(b) window.ibSetSumber(b.getAttribute('data-sumber')); });
   function ibUi(){
     var sel = $('ib-metode'), h = $('ib-ptg-hint'); if(!sel || !h) return;
     var on = sel.value==='__ptg__';
@@ -41387,6 +41473,7 @@ function tkAvBtn(nama, size, ctx){
   return '<button type="button" class="tk-av-btn'+(k?' has':'')+'" data-tk-av="'+escapeHtml(String(nama||''))+'" data-tk-ctx="'+(ctx||'')+'" aria-label="Pilih avatar">'+tkAv(k,size)+'</button>';
 }
 function tkAvSheet(nama, ctx){
+  if(ctx==='mo' && !tkAvKey(nama)){ toast('Isi nama dulu, baru pilih avatar'); return; }
   var isForm = ctx==='form';
   var cur = isForm ? TK_AV_FORM : tkAvOf(nama);
   var ov = document.createElement('div'); ov.className = 'tk-avs-ov';
@@ -41411,6 +41498,7 @@ function tkAvSheet(nama, ctx){
   document.body.appendChild(ov);
 }
 function tkAvRender(){
+  try{ ibMoAv(); renderInvBeliList(); }catch(e){ console.error(e); }
   ['renderUntukOrang','renderTitipanList','renderKelolaKategori'].forEach(function(fn){ try{ if(typeof window[fn]==='function') window[fn](); }catch(e){ console.error(e); } });
   try{ tkAvFormRefresh(); }catch(e){}
 }
@@ -41750,5 +41838,49 @@ html body .pf-nm .pf-own b{font-weight:700;}
 html body .pf-nm .pf-own .pf-own-t{color:#D98A06;}
 html body .pf-nm .pf-own .pf-own-s{color:var(--text);}
 </style>
+<script>
+/* Saldo rekening pengirim di form Transfer */
+(function(){
+  function tampil(){
+    var sel = document.getElementById('tf-dari'), el = document.getElementById('tf-dari-saldo');
+    if(!sel || !el || !sel.offsetParent) return;
+    var a = sel.value; if(!a){ el.textContent = ''; return; }
+    var saldo = saldoAkun(a), titip = titipanAkun(a);
+    var txt = L('Saldo: ','Balance: ') + maskOrFmt(saldo);
+    if(titip>0.5) txt += L(' (titipan ',' (held ') + maskOrFmt(titip) + L(', milikmu ',', yours ') + maskOrFmt(Math.max(0, saldo-titip)) + ')';
+    var perlu = (parseMoneyValue((document.getElementById('tf-jumlah')||{}).value)||0) + (parseMoneyValue((document.getElementById('tf-biaya')||{}).value)||0);
+    var kurang = perlu > saldo + 0.5;
+    if(kurang) txt += L(' • saldo tidak cukup',' • insufficient balance');
+    el.textContent = txt;
+    el.style.color = kurang ? 'var(--danger)' : 'var(--text-2)';
+  }
+  function nanti(){ setTimeout(function(){ try{ tampil(); }catch(e){ console.error(e); } }, 80); }
+  ['change','input','click'].forEach(function(ev){ document.addEventListener(ev, nanti, true); });
+})();
+</script>
+<style>#ib-tt-bagi-x, .field:has(> #tt-bagi){display:none !important;}</style>
+<script>
+/* Modal orang lain di form Beli Investasi */
+window.ibMoOpsi = function(){
+  var seen = {};
+  return '<option value="">Pilih orang</option>' + (DATA.untukSiapa||[]).filter(function(n){ var k = String(n||'').trim().toLowerCase(); if(!k || seen[k] || /^(saya|aku|sendiri|diri sendiri|pribadi)$/.test(k)) return false; seen[k] = 1; return true; }).map(function(n){ return '<option value="'+escapeHtml(n)+'">'+escapeHtml(n)+'</option>'; }).join('');
+};
+window.ibMoAv = function(){
+  [].forEach.call(document.querySelectorAll('#ib-mo-rows .ib-mo-row'), function(r){ r.querySelector('.mo-av').innerHTML = tkAvBtn(r.querySelector('.mo-nama').value,40,'mo'); });
+};
+(function(){
+  document.addEventListener('click', function(e){
+    if(!e.target.closest) return;
+    var x = e.target.closest('.mo-hapus'); if(x){ x.parentNode.remove(); return; }
+    if(!e.target.closest('#ib-mo-add')) return;
+    var r = document.createElement('div'); r.className = 'ib-mo-row'; r.style.cssText = 'display:flex; gap:6px; margin-bottom:8px;';
+    r.style.alignItems = 'center';
+    r.innerHTML = '<span class="mo-av">'+tkAvBtn('',40,'mo')+'</span><select class="mo-nama" aria-label="Pilih orang" style="flex:1; min-width:0; margin:0;">'+ibMoOpsi()+'</select><input type="text" class="mo-rp" inputmode="numeric" placeholder="Rp modal" style="flex:1; min-width:0;"><button type="button" class="mo-hapus" aria-label="Hapus" style="min-width:44px; border:0; background:transparent; color:var(--danger); font-size:20px;">×</button>';
+    var rp = r.querySelector('.mo-rp'); rp.addEventListener('input', function(){ var v = parseMoneyValue(rp.value); rp.value = v ? formatMoneyValue(v) : ''; });
+    r.querySelector('.mo-nama').addEventListener('change', function(){ ibMoAv(); });
+    document.getElementById('ib-mo-rows').appendChild(r);
+  });
+})();
+</script>
 </body>
 </html>
